@@ -43,6 +43,8 @@ import {
   FileText,
   BadgeCheck,
 } from 'lucide-react';
+import { PeakControlRankingItem } from '../types';
+import { PEAK_CONTROL_RANKING, calcPeakControlStats } from '../data/carbonIndustryData';
 
 // 计算 SVG 平滑贝塞尔曲线路径
 function createSmoothPath(points: { x: number; y: number }[]): string {
@@ -135,33 +137,6 @@ const MONTHLY_EMISSIONS: MonthlyEmission[] = [
   { month: '2026-10', enterprise: 3450, industry: 5260, sector: 6780 },
   { month: '2026-11', enterprise: 0, industry: 0, sector: 0, isPending: true },
   { month: '2026-12', enterprise: 0, industry: 0, sector: 0, isPending: true },
-];
-
-// ======================= 碳达峰管控数据结构 (对应截图与最新2026核算) =======================
-export interface PeakControlRankingItem {
-  rank: number;
-  city: string;
-  progress: number; // 进度百分比 (如 93 代表 93%)
-  tag: string;
-  targetLimit: number; // 达峰目标限额 (万吨)
-  actualControl: number; // 2026实际管控量 (万吨)
-  reductionRate: string; // 减排同比
-  expectedPeakYear: string; // 预计达峰窗口
-  status: '超前推进' | '达标在控' | '重点监管';
-  updatedAt: string;
-}
-
-export const PEAK_CONTROL_RANKING: PeakControlRankingItem[] = [
-  { rank: 1, city: '合肥市', progress: 93, tag: '省会先锋', targetLimit: 3200, actualControl: 2980, reductionRate: '-7.2%', expectedPeakYear: '2027年', status: '超前推进', updatedAt: '2026-11-11' },
-  { rank: 2, city: '芜湖市', progress: 80, tag: '沿江制造', targetLimit: 4500, actualControl: 4320, reductionRate: '-5.4%', expectedPeakYear: '2028年', status: '超前推进', updatedAt: '2026-11-11' },
-  { rank: 3, city: '淮北市', progress: 75, tag: '矿区转型', targetLimit: 2800, actualControl: 2580, reductionRate: '-6.1%', expectedPeakYear: '2028年', status: '达标在控', updatedAt: '2026-11-11' },
-  { rank: 4, city: '滁州市', progress: 65, tag: '光伏产业', targetLimit: 3400, actualControl: 3150, reductionRate: '-4.6%', expectedPeakYear: '2028年', status: '达标在控', updatedAt: '2026-11-11' },
-  { rank: 5, city: '安庆市', progress: 55, tag: '沿江生态', targetLimit: 3600, actualControl: 3340, reductionRate: '-3.8%', expectedPeakYear: '2029年', status: '达标在控', updatedAt: '2026-11-11' },
-  { rank: 6, city: '马鞍山市', progress: 50, tag: '钢铁减碳', targetLimit: 5000, actualControl: 4850, reductionRate: '-3.2%', expectedPeakYear: '2029年', status: '重点监管', updatedAt: '2026-11-11' },
-  { rank: 7, city: '淮南市', progress: 40, tag: '能源基地', targetLimit: 2900, actualControl: 2620, reductionRate: '-2.9%', expectedPeakYear: '2029年', status: '重点监管', updatedAt: '2026-11-11' },
-  { rank: 8, city: '蚌埠市', progress: 35, tag: '新材料基', targetLimit: 4000, actualControl: 3850, reductionRate: '-2.1%', expectedPeakYear: '2030年前', status: '重点监管', updatedAt: '2026-11-11' },
-  { rank: 9, city: '阜阳市', progress: 30, tag: '现代农业', targetLimit: 3100, actualControl: 2920, reductionRate: '-1.8%', expectedPeakYear: '2030年前', status: '重点监管', updatedAt: '2026-11-11' },
-  { rank: 10, city: '宿州市', progress: 28, tag: '平原林网', targetLimit: 2600, actualControl: 2480, reductionRate: '-1.5%', expectedPeakYear: '2030年前', status: '重点监管', updatedAt: '2026-11-11' },
 ];
 
 export interface PeakTrendPoint {
@@ -646,6 +621,10 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
       return item.status === peakFilterStatus;
     });
 
+    // 全省推进度与合规率由各地市达峰排名记录实时汇总：平均进度为各地市进度均值，
+    // 合规率为 2026 实际管控量合计占达峰目标限额合计
+    const peakControlStats = calcPeakControlStats(PEAK_CONTROL_RANKING);
+
     // 计算成效趋势的 SVG 坐标 (宽 960, 高 290)
     // Y 轴范围: 0 ~ 9000 万吨, 7 个刻度 (0, 1500, 3000, 4500, 6000, 7500, 9000)
     // X 轴: 2026年全年月度点 (26-01 ~ 26-12)
@@ -1061,7 +1040,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
         {/* 底部摘要提示 */}
         <div className="mt-3 pt-2.5 border-t border-[#18284c] text-[10px] text-slate-400 flex items-center justify-between">
           <span>* 采用2026最新实测与规划方案加权核算，支持点击任意地市联动查看深度细化指标</span>
-          <span className="font-mono text-[#00e699]">全省平均进度 54.6%</span>
+          <span className="font-mono text-[#00e699]">全省平均进度 {peakControlStats.avgProgress.toFixed(1)}%</span>
         </div>
       </div>
     );
@@ -1766,7 +1745,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
 
             <div className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-slate-300 border-l border-[#18284c] pl-3">
               <span className="text-slate-400 font-sans">全省控峰推进度:</span>
-              <span className="text-[#00e699] font-bold">86.4%</span>
+              <span className="text-[#00e699] font-bold">{peakControlStats.avgProgress.toFixed(1)}%</span>
               <button
                 type="button"
                 onClick={() => setActiveTab('neutral_analysis')}
@@ -1856,12 +1835,12 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
               <span className="text-[10px] text-emerald-400 font-mono">同比 +4.8%</span>
             </div>
             <div className="flex items-baseline gap-2 my-2">
-              <span className="text-3xl lg:text-4xl font-black font-mono text-[#38bdf8]">92.4%</span>
+              <span className="text-3xl lg:text-4xl font-black font-mono text-[#38bdf8]">{peakControlStats.complianceRate.toFixed(1)}%</span>
               <span className="text-xs text-slate-300 font-sans ml-1">超预期达标</span>
             </div>
             <div className="text-[10px] text-slate-400 pt-1 border-t border-[#18284c]/60 flex justify-between">
               <span>重点企业履约率 99.4%</span>
-              <span className="text-[#00e699]">10地市受控在网</span>
+              <span className="text-[#00e699]">{PEAK_CONTROL_RANKING.length}地市受控在网</span>
             </div>
           </div>
 

@@ -170,3 +170,17 @@ export interface DemandSummary {
   totalTradedVolume: number; // 吨
   tradeRate: number; // %
 }
+
+/** 碳达峰管控各地市进度排名记录 */
+export interface PeakControlRankingItem {
+  rank: number;
+  city: string;
+  progress: number; // 进度百分比 (如 93 代表 93%)
+  tag: string;
+  targetLimit: number; // 达峰目标限额 (万吨)
+  actualControl: number; // 2026实际管控量 (万吨)
+  reductionRate: string; // 减排同比
+  expectedPeakYear: string; // 预计达峰窗口
+  status: '超前推进' | '达标在控' | '重点监管';
+  updatedAt: string;
+}
