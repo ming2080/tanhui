@@ -87,6 +87,14 @@ export type QualityDimensionKey =
 /** 碳汇质量评估五个核心维度的得分 */
 export type QualityDimensions = Record<QualityDimensionKey, QualityDimensionScore>;
 
+/** 生态系统碳储量层级构成：单层碳储量（动态监测页“碳储量分布图”） */
+export interface EcosystemCarbonStockLayer {
+  id: string; // 层级标识（如 arbor / bamboo / shrub）
+  name: string; // 层级名称（如 乔木林 / 竹林生态 / 灌木与草地）
+  shortName: string; // 层级简称（如 乔木林 / 竹林 / 灌草）
+  value: number; // 碳储量 (tCO₂e)
+}
+
 /** 碳汇交易系统：企业入驻记录 */
 export interface EnterpriseRecord {
   id: string;

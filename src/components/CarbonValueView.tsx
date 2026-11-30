@@ -32,7 +32,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 
-import { resolveDefaultCarbonPrice } from '../data/carbonData';
+import { calcEcosystemCarbonStock, ECOSYSTEM_CARBON_STOCK_LAYERS, resolveDefaultCarbonPrice } from '../data/carbonData';
 import type { CarbonPriceRecord } from '../types';
 
 const INITIAL_PRICE_RECORDS: CarbonPriceRecord[] = [
@@ -241,6 +241,9 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
 
   // 碳储量价值估算的基准碳价跟随价格管理里的默认价：设为默认的记录优先，其次取首条生效中记录
   const defaultCarbonPrice = useMemo(() => resolveDefaultCarbonPrice(records), [records]);
+
+  // 动态监测页“碳储量分布图”：生态系统碳储量总计与各层占比由层级构成记录计算得出，不再硬编码
+  const ecosystemCarbonStock = useMemo(() => calcEcosystemCarbonStock(ECOSYSTEM_CARBON_STOCK_LAYERS), []);
 
   // Filter conditions
   const [filterPriceType, setFilterPriceType] = useState<string>('all');
@@ -1730,21 +1733,21 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
               <div className="flex items-center justify-between">
                 <div className="text-[11px] font-bold text-emerald-400">生态系统碳储量层级构成</div>
                 <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">
-                  总计: 48,560 tCO₂e
+                  总计: {ecosystemCarbonStock.total.toLocaleString()} tCO₂e
                 </span>
               </div>
 
               {/* Proportional Stacked Progress Bar */}
               <div className="space-y-1.5">
                 <div className="h-3 w-full bg-slate-900 rounded-full overflow-hidden flex p-0.5 gap-0.5 border border-emerald-950">
-                  <div className="bg-emerald-500 rounded-l-full h-full" style={{ width: '66.2%' }} title="乔木林 66.2%" />
-                  <div className="bg-teal-400 h-full" style={{ width: '23.6%' }} title="竹林生态 23.6%" />
-                  <div className="bg-amber-500 rounded-r-full h-full" style={{ width: '10.2%' }} title="灌木与草地 10.2%" />
+                  <div className="bg-emerald-500 rounded-l-full h-full" style={{ width: `${ecosystemCarbonStock.layers[0].percent}%` }} title={`${ecosystemCarbonStock.layers[0].name} ${ecosystemCarbonStock.layers[0].percent}%`} />
+                  <div className="bg-teal-400 h-full" style={{ width: `${ecosystemCarbonStock.layers[1].percent}%` }} title={`${ecosystemCarbonStock.layers[1].name} ${ecosystemCarbonStock.layers[1].percent}%`} />
+                  <div className="bg-amber-500 rounded-r-full h-full" style={{ width: `${ecosystemCarbonStock.layers[2].percent}%` }} title={`${ecosystemCarbonStock.layers[2].name} ${ecosystemCarbonStock.layers[2].percent}%`} />
                 </div>
                 <div className="flex justify-between text-[10px] text-slate-400 font-mono">
-                  <span>乔木林 66.2%</span>
-                  <span>竹林 23.6%</span>
-                  <span>灌草 10.2%</span>
+                  <span>{ecosystemCarbonStock.layers[0].shortName} {ecosystemCarbonStock.layers[0].percent}%</span>
+                  <span>{ecosystemCarbonStock.layers[1].shortName} {ecosystemCarbonStock.layers[1].percent}%</span>
+                  <span>{ecosystemCarbonStock.layers[2].shortName} {ecosystemCarbonStock.layers[2].percent}%</span>
                 </div>
               </div>
 
@@ -1755,7 +1758,7 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
                     <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
                     <span className="text-slate-300">乔木林碳储量</span>
                   </div>
-                  <div className="font-mono font-bold text-emerald-400">32,150 tCO₂e</div>
+                  <div className="font-mono font-bold text-emerald-400">{ecosystemCarbonStock.layers[0].value.toLocaleString()} tCO₂e</div>
                 </div>
 
                 <div className="bg-slate-900/80 border border-emerald-950/70 rounded-xl p-2.5 flex items-center justify-between text-xs">
@@ -1763,7 +1766,7 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
                     <span className="w-2 h-2 rounded-full bg-teal-400" />
                     <span className="text-slate-300">竹林生态碳储量</span>
                   </div>
-                  <div className="font-mono font-bold text-teal-300">11,480 tCO₂e</div>
+                  <div className="font-mono font-bold text-teal-300">{ecosystemCarbonStock.layers[1].value.toLocaleString()} tCO₂e</div>
                 </div>
 
                 <div className="bg-slate-900/80 border border-emerald-950/70 rounded-xl p-2.5 flex items-center justify-between text-xs">
@@ -1771,7 +1774,7 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
                     <span className="w-2 h-2 rounded-full bg-amber-500" />
                     <span className="text-slate-300">灌木与草地碳储量</span>
                   </div>
-                  <div className="font-mono font-bold text-amber-400">4,930 tCO₂e</div>
+                  <div className="font-mono font-bold text-amber-400">{ecosystemCarbonStock.layers[2].value.toLocaleString()} tCO₂e</div>
                 </div>
               </div>
             </div>

@@ -1,4 +1,4 @@
-import { CarbonPriceRecord, CarbonProject, DemoAccount, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
+import { CarbonPriceRecord, CarbonProject, DemoAccount, EcosystemCarbonStockLayer, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
 
 // 价格管理里无默认价且无生效中记录时，价值估算的兜底基准碳价（元/tCO2e）
 export const DEFAULT_CARBON_PRICE_FALLBACK = 52;
@@ -26,6 +26,28 @@ export function resolveQualityGrade(overallScore: number): string {
   if (overallScore >= 80) return 'AA+ (优良)';
   if (overallScore >= 70) return 'AA (良好)';
   return 'A (待提升)';
+}
+
+// 动态监测页“碳储量分布图”生态系统碳储量层级构成（乔木林 / 竹林生态 / 灌木与草地）
+export const ECOSYSTEM_CARBON_STOCK_LAYERS: EcosystemCarbonStockLayer[] = [
+  { id: 'arbor', name: '乔木林', shortName: '乔木林', value: 32150 },
+  { id: 'bamboo', name: '竹林生态', shortName: '竹林', value: 11480 },
+  { id: 'shrub', name: '灌木与草地', shortName: '灌草', value: 4930 },
+];
+
+/** 生态系统碳储量层级构成汇总：总计为各层碳储量之和，各层占比为层值占总计（保留一位小数），与原硬编码展示值一致（总计 48,560；占比 66.2%/23.6%/10.2%） */
+export function calcEcosystemCarbonStock(layers: EcosystemCarbonStockLayer[]): {
+  total: number;
+  layers: (EcosystemCarbonStockLayer & { percent: number })[];
+} {
+  const total = layers.reduce((sum, layer) => sum + layer.value, 0);
+  return {
+    total,
+    layers: layers.map((layer) => ({
+      ...layer,
+      percent: total > 0 ? Number(((layer.value / total) * 100).toFixed(1)) : 0,
+    })),
+  };
 }
 
 export const USER_ROLES: UserRoleInfo[] = [
