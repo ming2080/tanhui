@@ -1,4 +1,4 @@
-import { CityStat, RevenueMapMetric } from '../types';
+import { CityStat, ChartAxisScale, RevenueMapMetric } from '../types';
 
 // 对应截图 image_54c4ebe8.png 中的安徽省各行政区划林业增收真实数据 (近期 2026 年)
 export const CITY_STATS: CityStat[] = [
@@ -245,6 +245,22 @@ export function summarizeRevenueStats(cities: CityStat[]): RevenueSummary {
     totalSocialIncome: sum((c) => c.socialIncome),
     avgGrowthRate,
   };
+}
+
+// 图表坐标轴：最大值与 5 档刻度由当前图表数据计算得出（向上取整到整齐刻度）
+function niceStep(raw: number): number {
+  if (raw <= 0) return 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / mag;
+  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return step * mag;
+}
+
+export function chartAxisScale(values: number[]): ChartAxisScale {
+  const rawMax = values.length === 0 ? 0 : Math.max(...values);
+  const step = niceStep(rawMax / 4);
+  const max = step * 4;
+  return { max, ticks: [max, step * 3, step * 2, step, 0] };
 }
 
 // 分层设色：浅 → 深 8 档，按所选指标最大值等分

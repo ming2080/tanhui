@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import {
   CITY_STATS,
   MAP_METRIC_OPTIONS,
+  chartAxisScale,
   colorForMetricValue,
   legendBuckets,
   metricValue,
@@ -53,7 +54,7 @@ export const RevenueStatsView: React.FC = () => {
 
   const chartCities = CITY_STATS.slice(0, 9);
 
-  // KPI、环比圆环、地图设色与图例均由各市数据计算得出
+  // KPI、环比圆环、地图设色与图例、三张图表的坐标轴刻度均由各市数据计算得出
   const summary = summarizeRevenueStats(CITY_STATS);
   const metricMax = Math.max(...CITY_STATS.map((c) => metricValue(c, mapMetric)));
   const mapLegend = legendBuckets(metricMax);
@@ -302,8 +303,13 @@ export const RevenueStatsView: React.FC = () => {
               {/* 样式 1: 平滑折线面积图 (默认选中的全新图表样式) */}
               {chartStyle === 'area' && (() => {
                 const isArea = barMetric === '按面积 (亩)';
-                const maxVal = isArea ? 16000 : 200;
-                const yTicks = isArea ? [16000, 12000, 8000, 4000, 0] : [200, 150, 100, 50, 0];
+                // 坐标轴最大值与刻度由当前两条折线的数据计算得出（面积模式下社会系列按 ×25 折算后参与取数）
+                const { max: maxVal, ticks: yTicks } = chartAxisScale(
+                  chartCities.flatMap((c) => [
+                    isArea ? c.forestryArea : c.forestryIncome,
+                    isArea ? c.socialArea * 25 : c.socialIncome,
+                  ]),
+                );
 
                 const ptsForestry = chartCities.map((c, i) => {
                   const val = isArea ? c.forestryArea : c.forestryIncome;
@@ -511,16 +517,21 @@ export const RevenueStatsView: React.FC = () => {
               })()}
 
               {/* 样式 2: 横向对比条形图 */}
-              {chartStyle === 'horizontal' && (
+              {chartStyle === 'horizontal' && (() => {
+                // 两条进度条各自按当前系列的最大值归一化，不再写死 16000 / 200 / 700
+                const val1Of = (c: CityStat) => (barMetric === '按面积 (亩)' ? c.forestryArea : c.forestryIncome);
+                const val2Of = (c: CityStat) => (barMetric === '按面积 (亩)' ? c.socialArea : c.socialIncome);
+                const maxVal1 = Math.max(...chartCities.map(val1Of), 1);
+                const maxVal2 = Math.max(...chartCities.map(val2Of), 1);
+                return (
                 <div className="space-y-1.5 max-h-[210px] overflow-y-auto pr-1">
                   {chartCities.map((c, index) => {
                     const isHovered = hoveredCity?.id === c.id;
                     const isFiltered = districtFilter === c.name;
-                    const maxVal = barMetric === '按面积 (亩)' ? 16000 : 200;
-                    const val1 = barMetric === '按面积 (亩)' ? c.forestryArea : c.forestryIncome;
-                    const val2 = barMetric === '按面积 (亩)' ? c.socialArea : c.socialIncome;
-                    const pct1 = Math.min((val1 / maxVal) * 100, 100);
-                    const pct2 = Math.min((val2 / (barMetric === '按面积 (亩)' ? 700 : 200)) * 100, 100);
+                    const val1 = val1Of(c);
+                    const val2 = val2Of(c);
+                    const pct1 = Math.min((val1 / maxVal1) * 100, 100);
+                    const pct2 = Math.min((val2 / maxVal2) * 100, 100);
 
                     return (
                       <div
@@ -583,15 +594,28 @@ export const RevenueStatsView: React.FC = () => {
                     );
                   })}
                 </div>
-              )}
+                );
+              })()}
 
               {/* 样式 3: 柱状对比图 (经典保留) */}
-              {chartStyle === 'bar' && (
+              {chartStyle === 'bar' && (() => {
+                // 与面积图、横向条形图一致：柱高与 Y 轴刻度由当前所选指标的数据计算得出，响应“按面积”切换
+                const isArea = barMetric === '按面积 (亩)';
+                const val1Of = (c: CityStat) => (isArea ? c.forestryArea : c.forestryIncome);
+                const val2Of = (c: CityStat) => (isArea ? c.socialArea : c.socialIncome);
+                const { max: barMax, ticks: barTicks } = chartAxisScale(
+                  chartCities.flatMap((c) => [val1Of(c), val2Of(c)]),
+                );
+                const label1 = isArea ? '闲散林地育林面积' : '育林活动增收';
+                const label2 = isArea ? '社会增收面积' : '社会增收';
+                const unit1 = isArea ? '亩' : '万元';
+                const unit2 = isArea ? '万元' : '万元';
+                return (
                 <div className="relative flex-1 min-h-[200px] flex flex-col justify-end">
                   <div className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none text-[10px] text-slate-400 font-mono pr-2">
-                    {[200, 150, 100, 50, 0].map((val) => (
+                    {barTicks.map((val) => (
                       <div key={val} className="flex items-center w-full">
-                        <span className="w-6 text-right pr-2">{val}</span>
+                        <span className="w-6 text-right pr-2">{val.toLocaleString()}</span>
                         <div className="flex-1 border-b border-[#18284c]/60" />
                       </div>
                     ))}
@@ -601,8 +625,8 @@ export const RevenueStatsView: React.FC = () => {
                     {chartCities.map((c) => {
                       const isHovered = hoveredCity?.id === c.id;
                       const isFiltered = districtFilter === c.name;
-                      const forestryHeight = (c.forestryIncome / 200) * 160;
-                      const socialHeight = (c.socialIncome / 200) * 160;
+                      const forestryHeight = (val1Of(c) / barMax) * 160;
+                      const socialHeight = (val2Of(c) / barMax) * 160;
 
                       return (
                         <div
@@ -618,14 +642,14 @@ export const RevenueStatsView: React.FC = () => {
                                 isHovered || isFiltered ? 'bg-[#00e699] shadow-lg shadow-emerald-500/50 scale-y-105' : 'bg-[#00c88c]'
                               }`}
                               style={{ height: `${forestryHeight}px` }}
-                              title={`${c.name} 育林活动增收: ${c.forestryIncome}万元`}
+                              title={`${c.name} ${label1}: ${val1Of(c).toLocaleString()}${unit1}`}
                             />
                             <div
                               className={`w-2.5 sm:w-3.5 rounded-t-xs transition-all duration-300 ${
                                 isHovered || isFiltered ? 'bg-[#99f6e4] shadow-lg shadow-teal-400/50 scale-y-105' : 'bg-[#38bdf8]'
                               }`}
                               style={{ height: `${socialHeight}px` }}
-                              title={`${c.name} 社会增收: ${c.socialIncome}万元`}
+                              title={`${c.name} ${label2}: ${val2Of(c).toLocaleString()}${unit2}`}
                             />
                           </div>
 
@@ -641,7 +665,8 @@ export const RevenueStatsView: React.FC = () => {
                     })}
                   </div>
                 </div>
-              )}
+                );
+              })()}
 
               {/* 悬浮数据卡片 */}
               {hoveredCity && (
