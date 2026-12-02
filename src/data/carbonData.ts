@@ -1,4 +1,33 @@
-import { CarbonPriceRecord, CarbonProject, DemoAccount, EcosystemCarbonStockLayer, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
+import { CarbonPriceRecord, CarbonProject, DemoAccount, EcosystemCarbonStockLayer, HourlyFluxPoint, HourlyFluxSummary, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
+
+/** 24 小时涡度通量（NEE）逐小时通量：日间 6–18 时光合吸收为负、夜间呼吸释放为正，与总览看板曲线原公式一致 */
+export function calcHourlyFlux(hour: number): number {
+  if (hour >= 6 && hour <= 18) {
+    const peak = Math.sin(((hour - 6) / 12) * Math.PI);
+    return -6.8 * peak - 1.2 + Math.sin(hour) * 0.4;
+  }
+  return 1.8 + Math.cos(hour) * 0.5;
+}
+
+/** 24 小时通量序列（0–23 时整点） */
+export function buildHourlyFluxSeries(): HourlyFluxPoint[] {
+  return Array.from({ length: 24 }, (_, hour) => ({ hour, flux: calcHourlyFlux(hour) }));
+}
+
+/** 通量序列汇总：当前整点通量、日间峰值吸收（日间最小值）、夜间平均释放（夜间均值） */
+export function summarizeHourlyFlux(series: HourlyFluxPoint[], currentHour: number): HourlyFluxSummary {
+  const current = series.find((p) => p.hour === currentHour) ?? series[0];
+  const dayFluxes = series.filter((p) => p.hour >= 6 && p.hour <= 18).map((p) => p.flux);
+  const nightFluxes = series.filter((p) => p.hour < 6 || p.hour > 18).map((p) => p.flux);
+  const avg = (values: number[]) =>
+    values.length ? values.reduce((sum, v) => sum + v, 0) / values.length : 0;
+  return {
+    currentHour,
+    currentFlux: current.flux,
+    peakAbsorption: Math.min(...dayFluxes),
+    nightAvgRelease: avg(nightFluxes),
+  };
+}
 
 // 价格管理里无默认价且无生效中记录时，价值估算的兜底基准碳价（元/tCO2e）
 export const DEFAULT_CARBON_PRICE_FALLBACK = 52;

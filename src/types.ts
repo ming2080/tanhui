@@ -58,6 +58,20 @@ export interface CityStat {
 
 export type RevenueMapMetric = 'socialIncome' | 'forestryIncome' | 'forestryArea';
 
+/** 24 小时通量曲线逐小时记录：整点小时与净碳交换量（µmol·m⁻²·s⁻¹，负值代表光合吸收） */
+export interface HourlyFluxPoint {
+  hour: number; // 0–23 整点
+  flux: number; // NEE，µmol·m⁻²·s⁻¹
+}
+
+/** 24 小时通量曲线汇总：当前整点通量、日间峰值吸收与夜间平均释放均由通量序列计算 */
+export interface HourlyFluxSummary {
+  currentHour: number; // 当前整点小时
+  currentFlux: number; // 当前整点通量
+  peakAbsorption: number; // 日间最小通量（吸收峰值）
+  nightAvgRelease: number; // 夜间通量均值
+}
+
 /** 图表坐标轴刻度：最大值与刻度值均由当前图表数据计算得出 */
 export interface ChartAxisScale {
   max: number; // 轴最大值（已向上取整到整齐刻度）

@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { UserRole, CarbonProject } from '../types';
-import { CARBON_PROJECTS, INITIAL_TELEMETRY, METHODOLOGY_STANDARDS } from '../data/carbonData';
+import { CARBON_PROJECTS, INITIAL_TELEMETRY, METHODOLOGY_STANDARDS, buildHourlyFluxSeries, summarizeHourlyFlux } from '../data/carbonData';
 import {
   TreePine,
   LogOut,
@@ -49,6 +49,13 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
   const fluxTowerOnlineRate =
     (INITIAL_TELEMETRY.sensorCount / INITIAL_TELEMETRY.totalSensorCount) * 100;
 
+  // 24 小时通量序列与汇总：曲线、当前基准、日间峰值吸收与夜间平均释放同源
+  const fluxSeries = useMemo(() => buildHourlyFluxSeries(), []);
+  const fluxSummary = useMemo(
+    () => summarizeHourlyFlux(fluxSeries, new Date().getHours()),
+    [fluxSeries],
+  );
+
   // Filter projects
   const filteredProjects = projects.filter((p) => {
     const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory;
@@ -69,28 +76,17 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
     const width = (canvas.width = canvas.parentElement?.clientWidth || 600);
     const height = (canvas.height = 200);
 
-    // Mock 24-hour eddy covariance flux data (photosynthesis peak at midday)
-    const hours = 24;
-    const points: Array<{ x: number; y: number; flux: number }> = [];
-
-    for (let h = 0; h < hours; h++) {
+    // 24 小时涡度通量逐小时数据（光合峰值在正午），与展示的汇总同源
+    const hours = fluxSeries.length;
+    const points: Array<{ x: number; y: number; flux: number }> = fluxSeries.map(({ hour: h, flux }) => {
       // Negative NEE means carbon uptake/sink (absorption), positive means release
-      // Daytime (6am - 18pm) shows strong negative NEE (carbon absorption)
-      let flux = 0;
-      if (h >= 6 && h <= 18) {
-        const peak = Math.sin(((h - 6) / 12) * Math.PI);
-        flux = -6.8 * peak - 1.2 + (Math.sin(h) * 0.4);
-      } else {
-        flux = 1.8 + Math.cos(h) * 0.5;
-      }
-
       // Map flux from [-10 to +4] to canvas Y
       // zero line at y = 60
       const zeroY = height * 0.35;
       const y = zeroY - flux * 14;
       const x = (h / (hours - 1)) * (width - 40) + 20;
-      points.push({ x, y, flux });
-    }
+      return { x, y, flux };
+    });
 
     ctx.clearRect(0, 0, width, height);
 
@@ -148,7 +144,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
         ctx.stroke();
       }
     });
-  }, []);
+  }, [fluxSeries]);
 
   return (
     <div className="min-h-screen bg-[#07130d] text-slate-100 flex flex-col font-sans">
@@ -275,9 +271,19 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
                 日间光合作用强吸收（负值代表下行碳汇增量），夜间呼吸微弱释放
               </p>
             </div>
-            <div className="flex items-center gap-2 text-xs">
-              <span className="text-slate-400">当前基准:</span>
-              <span className="font-mono text-emerald-400 font-semibold">-5.42 µmol·m⁻²·s⁻¹</span>
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-slate-400">当前基准 ({fluxSummary.currentHour}:00):</span>
+              <span className="font-mono text-emerald-400 font-semibold">
+                {fluxSummary.currentFlux.toFixed(2)} µmol·m⁻²·s⁻¹
+              </span>
+              <span className="text-slate-400">日间峰值吸收:</span>
+              <span className="font-mono text-emerald-400 font-semibold">
+                {fluxSummary.peakAbsorption.toFixed(2)} µmol·m⁻²·s⁻¹
+              </span>
+              <span className="text-slate-400">夜间平均释放:</span>
+              <span className="font-mono text-amber-400 font-semibold">
+                +{fluxSummary.nightAvgRelease.toFixed(2)} µmol·m⁻²·s⁻¹
+              </span>
             </div>
           </div>
 
