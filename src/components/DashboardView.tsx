@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { UserRole, CarbonProject } from '../types';
-import { CARBON_PROJECTS, INITIAL_TELEMETRY, METHODOLOGY_STANDARDS, buildHourlyFluxSeries, summarizeHourlyFlux } from '../data/carbonData';
+import { CARBON_PROJECTS, INITIAL_TELEMETRY, METHODOLOGY_STANDARDS, buildHourlyFluxSeries, summarizeHourlyFlux, summarizeProjects } from '../data/carbonData';
 import {
   TreePine,
   LogOut,
@@ -65,6 +65,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
       p.id.toLowerCase().includes(searchQuery.toLowerCase());
     return matchesCategory && matchesQuery;
   });
+
+  // 项目清单筛选汇总：随分类与搜索实时变化
+  const projectSummary = useMemo(() => summarizeProjects(filteredProjects), [filteredProjects]);
 
   // Draw 24-Hour Carbon Flux Dynamic Chart on Canvas
   useEffect(() => {
@@ -423,6 +426,33 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
                 )}
               </tbody>
             </table>
+          </div>
+
+          {/* 筛选汇总栏：随分类与搜索实时变化 */}
+          <div className="px-4 py-3 bg-slate-950/60 border-t border-slate-800 flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-slate-400">
+            <span>
+              当前筛选 <span className="font-mono font-semibold text-white tabular-nums">{projectSummary.projectCount}</span> 个项目
+            </span>
+            <span>
+              合计核定面积{' '}
+              <span className="font-mono font-semibold text-white tabular-nums">
+                {projectSummary.totalAreaHectares.toLocaleString()}
+              </span>{' '}
+              公顷
+            </span>
+            <span>
+              合计年固碳量{' '}
+              <span className="font-mono font-semibold text-emerald-400 tabular-nums">
+                {projectSummary.totalAnnualSequestration.toLocaleString()}
+              </span>{' '}
+              tCO₂e
+            </span>
+            <span>
+              平均 NDVI{' '}
+              <span className="font-mono font-semibold text-white tabular-nums">
+                {projectSummary.avgNdvi.toFixed(3)}
+              </span>
+            </span>
           </div>
         </div>
       </main>

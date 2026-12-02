@@ -58,6 +58,14 @@ export interface CityStat {
 
 export type RevenueMapMetric = 'socialIncome' | 'forestryIncome' | 'forestryArea';
 
+/** 总览看板项目清单筛选汇总：项目数、合计面积、年固碳量与平均 NDVI 均由当前筛选后的项目列表计算 */
+export interface ProjectListSummary {
+  projectCount: number; // 当前筛选项目数
+  totalAreaHectares: number; // 合计核定面积（公顷）
+  totalAnnualSequestration: number; // 合计年固碳量（tCO₂e）
+  avgNdvi: number; // 平均遥感 NDVI 指数（保留 3 位小数）
+}
+
 /** 24 小时通量曲线逐小时记录：整点小时与净碳交换量（µmol·m⁻²·s⁻¹，负值代表光合吸收） */
 export interface HourlyFluxPoint {
   hour: number; // 0–23 整点

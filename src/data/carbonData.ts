@@ -1,4 +1,4 @@
-import { CarbonPriceRecord, CarbonProject, DemoAccount, EcosystemCarbonStockLayer, HourlyFluxPoint, HourlyFluxSummary, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
+import { CarbonPriceRecord, CarbonProject, DemoAccount, EcosystemCarbonStockLayer, HourlyFluxPoint, HourlyFluxSummary, ProjectListSummary, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
 
 /** 24 小时涡度通量（NEE）逐小时通量：日间 6–18 时光合吸收为负、夜间呼吸释放为正，与总览看板曲线原公式一致 */
 export function calcHourlyFlux(hour: number): number {
@@ -7,6 +7,24 @@ export function calcHourlyFlux(hour: number): number {
     return -6.8 * peak - 1.2 + Math.sin(hour) * 0.4;
   }
   return 1.8 + Math.cos(hour) * 0.5;
+}
+
+/** 项目清单筛选汇总：项目数、合计面积、合计年固碳量与平均 NDVI 均由当前筛选后的项目列表计算（空列表时各项为 0） */
+export function summarizeProjects(projects: CarbonProject[]): ProjectListSummary {
+  const totalAreaHectares = projects.reduce((sum, p) => sum + p.areaHectares, 0);
+  const totalAnnualSequestration = projects.reduce((sum, p) => sum + p.annualCO2Sequestration, 0);
+  const avgNdvi =
+    projects.length > 0
+      ? Number(
+          (projects.reduce((sum, p) => sum + p.ndvIndex, 0) / projects.length).toFixed(3),
+        )
+      : 0;
+  return {
+    projectCount: projects.length,
+    totalAreaHectares,
+    totalAnnualSequestration,
+    avgNdvi,
+  };
 }
 
 /** 24 小时通量序列（0–23 时整点） */
