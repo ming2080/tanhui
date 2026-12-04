@@ -29,6 +29,8 @@ import {
   Flame,
   Download,
 } from 'lucide-react';
+import { calcEmissionShare, PROVINCE_TOTAL_EMISSION } from '../data/carbonData';
+import type { EmissionCategory } from '../types';
 
 interface OneMapViewProps {
   onBackToPortal: () => void;
@@ -321,14 +323,19 @@ export const CITY_EMISSION_DATA: CityEmissionData[] = [
   { id: 'chizhou', name: '池州市', enterprise: 118, sector: 102, total: 132, reduction: 44, compliance: 98.2, x: 58, y: 79, colorRange: '100 ~ 120' },
 ];
 
-export const EMISSION_CATEGORIES = [
-  { id: 'enterprise', name: '重点企业', value: 570, percent: 10.0, color: '#10b981', bg: 'bg-emerald-500' },
-  { id: 'sector', name: '重点领域', value: 563, percent: 9.9, color: '#84cc16', bg: 'bg-lime-500' },
-  { id: 'cities', name: '重点地市', value: 563, percent: 9.9, color: '#eab308', bg: 'bg-amber-500' },
-  { id: 'units', name: '重点单位', value: 563, percent: 9.9, color: '#06b6d4', bg: 'bg-cyan-500' },
-  { id: 'dept', name: '责任部门', value: 563, percent: 9.9, color: '#6366f1', bg: 'bg-indigo-500' },
-  { id: 'other', name: '其他排放', value: 100, percent: 1.8, color: '#f97316', bg: 'bg-orange-500' },
+/** 一张图碳排放页六大分类构成：占比由类值占排放总量计算得出，不再随记录写死 */
+export const EMISSION_CATEGORIES: EmissionCategory[] = [
+  { id: 'enterprise', name: '重点企业', value: 570, color: '#10b981', bg: 'bg-emerald-500' },
+  { id: 'sector', name: '重点领域', value: 563, color: '#84cc16', bg: 'bg-lime-500' },
+  { id: 'cities', name: '重点地市', value: 563, color: '#eab308', bg: 'bg-amber-500' },
+  { id: 'units', name: '重点单位', value: 563, color: '#06b6d4', bg: 'bg-cyan-500' },
+  { id: 'dept', name: '责任部门', value: 563, color: '#6366f1', bg: 'bg-indigo-500' },
+  { id: 'other', name: '其他排放', value: 100, color: '#f97316', bg: 'bg-orange-500' },
 ];
+
+/** 重点企业排放量（万吨）：取自六大分类构成中的重点企业一条记录，避免在明细台账里再写一份硬编码 */
+export const ENTERPRISE_EMISSION_VALUE =
+  EMISSION_CATEGORIES.find((c) => c.id === 'enterprise')?.value ?? 0;
 
 export const EMISSION_TREND_DATA = [
   { year: 2021, actual: 280, quota: 400 },
@@ -1851,7 +1858,7 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
                         <span className="text-xs text-slate-300 font-medium">排放总量</span>
                         <div className="flex items-baseline gap-1">
                           <span className="text-2xl font-black font-mono text-emerald-400 tracking-tight">
-                            5,690
+                            {PROVINCE_TOTAL_EMISSION.toLocaleString()}
                           </span>
                           <span className="text-xs text-slate-400 font-medium">万吨</span>
                         </div>
@@ -1859,18 +1866,21 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
 
                       {/* Proportional Segment Bar */}
                       <div className="mt-2 h-1.5 w-full bg-slate-900 rounded-full flex overflow-hidden gap-0.5">
-                        {EMISSION_CATEGORIES.map((c) => (
-                          <div
-                            key={c.id}
-                            style={{ width: `${c.percent}%`, backgroundColor: c.color }}
-                            className={`h-full transition-all cursor-pointer ${
-                              hoveredEmissionCatId === c.id ? 'brightness-125' : ''
-                            }`}
-                            onMouseEnter={() => setHoveredEmissionCatId(c.id)}
-                            onMouseLeave={() => setHoveredEmissionCatId(null)}
-                            title={`${c.name}: ${c.value}万吨 (${c.percent}%)`}
-                          />
-                        ))}
+                        {EMISSION_CATEGORIES.map((c) => {
+                          const share = calcEmissionShare(c.value, PROVINCE_TOTAL_EMISSION);
+                          return (
+                            <div
+                              key={c.id}
+                              style={{ width: `${share}%`, backgroundColor: c.color }}
+                              className={`h-full transition-all cursor-pointer ${
+                                hoveredEmissionCatId === c.id ? 'brightness-125' : ''
+                              }`}
+                              onMouseEnter={() => setHoveredEmissionCatId(c.id)}
+                              onMouseLeave={() => setHoveredEmissionCatId(null)}
+                              title={`${c.name}: ${c.value}万吨 (${share}%)`}
+                            />
+                          );
+                        })}
                       </div>
                     </div>
 
@@ -1879,6 +1889,7 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
                       {EMISSION_CATEGORIES.map((cat) => {
                         const isHovered = hoveredEmissionCatId === cat.id;
                         const isSelected = selectedEmissionCategory === cat.id;
+                        const share = calcEmissionShare(cat.value, PROVINCE_TOTAL_EMISSION);
 
                         return (
                           <div
@@ -1906,7 +1917,7 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
                                 style={{ color: cat.color }}
                                 className="text-[10px] font-mono font-bold"
                               >
-                                {cat.percent}%
+                                {share}%
                               </span>
                             </div>
 
@@ -2762,11 +2773,11 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
                 <div className="grid grid-cols-4 gap-2.5 p-3 bg-slate-950/80 rounded-xl border border-emerald-950 text-center font-mono">
                   <div>
                     <div className="text-[10px] text-slate-400 font-sans">全省碳排放总量</div>
-                    <div className="text-white font-black text-sm mt-0.5">5,690.0 <span className="text-[10px] text-slate-400 font-normal">万吨</span></div>
+                    <div className="text-white font-black text-sm mt-0.5">{PROVINCE_TOTAL_EMISSION.toLocaleString()}.0 <span className="text-[10px] text-slate-400 font-normal">万吨</span></div>
                   </div>
                   <div>
                     <div className="text-[10px] text-slate-400 font-sans">重点企业排放</div>
-                    <div className="text-emerald-400 font-bold text-sm mt-0.5">570.0 <span className="text-[10px] text-slate-400 font-normal">万吨</span></div>
+                    <div className="text-emerald-400 font-bold text-sm mt-0.5">{ENTERPRISE_EMISSION_VALUE.toFixed(1)} <span className="text-[10px] text-slate-400 font-normal">万吨</span></div>
                   </div>
                   <div>
                     <div className="text-[10px] text-slate-400 font-sans">治理累计减排量</div>

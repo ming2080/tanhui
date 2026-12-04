@@ -123,6 +123,15 @@ export interface EcosystemCarbonStockLayer {
   value: number; // 碳储量 (tCO₂e)
 }
 
+/** 一张图碳排放页：六大分类构成记录（占比由类值占排放总量计算，不再随记录写死） */
+export interface EmissionCategory {
+  id: string; // 分类标识（如 enterprise / sector / cities / units / dept / other）
+  name: string; // 分类名称（如 重点企业 / 重点领域 / 重点地市 / 重点单位 / 责任部门 / 其他排放）
+  value: number; // 排放量（万吨）
+  color: string; // 分类主色
+  bg: string; // 分类背景色类名
+}
+
 /** 碳汇交易系统：企业入驻记录 */
 export interface EnterpriseRecord {
   id: string;

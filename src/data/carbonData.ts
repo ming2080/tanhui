@@ -97,6 +97,14 @@ export function calcEcosystemCarbonStock(layers: EcosystemCarbonStockLayer[]): {
   };
 }
 
+// 一张图碳排放页全省碳排放总量（万吨），与排放总量卡片与明细台账原硬编码展示值一致
+export const PROVINCE_TOTAL_EMISSION = 5690;
+
+/** 各类排放占比：类值占排放总量（保留一位小数），与原硬编码展示值一致（10.0%/9.9%/1.8%） */
+export function calcEmissionShare(value: number, total: number): number {
+  return total > 0 ? Number(((value / total) * 100).toFixed(1)) : 0;
+}
+
 export const USER_ROLES: UserRoleInfo[] = [
   {
     id: 'admin',
