@@ -83,7 +83,7 @@ export interface HourlyFluxSummary {
 /** 图表坐标轴刻度：最大值与刻度值均由当前图表数据计算得出 */
 export interface ChartAxisScale {
   max: number; // 轴最大值（已向上取整到整齐刻度）
-  ticks: number[]; // 自上而下的 5 档刻度值
+  ticks: number[]; // 刻度值（档数与顺序由各图表决定）
 }
 
 export interface CarbonPriceRecord {

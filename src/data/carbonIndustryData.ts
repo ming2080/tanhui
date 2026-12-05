@@ -1,4 +1,4 @@
-import { PeakControlRankingItem } from '../types';
+import { ChartAxisScale, PeakControlRankingItem } from '../types';
 
 // ======================= 碳达峰管控数据（各地市达峰进度排名，2026 最新核算） =======================
 export const PEAK_CONTROL_RANKING: PeakControlRankingItem[] = [
@@ -51,4 +51,21 @@ export function calcPeakControlStats(ranking: PeakControlRankingItem[]): PeakCon
     onTrackCount: ranking.filter((item) => item.status === '达标在控').length,
     watchCount: ranking.filter((item) => item.status === '重点监管').length,
   };
+}
+
+// 成效趋势图坐标轴：最大值与 7 档刻度由趋势序列计算得出（向上取整到整齐刻度，保留原 7 档结构）
+function niceAxisStep(raw: number): number {
+  if (raw <= 0) return 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / mag;
+  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return step * mag;
+}
+
+/** 林业单位碳达峰成效趋势图 Y 轴：最大值与 7 档刻度由月度趋势值计算得出，空序列时归零 */
+export function peakTrendAxisScale(values: number[]): ChartAxisScale {
+  const rawMax = values.length === 0 ? 0 : Math.max(...values);
+  const step = niceAxisStep(rawMax / 6);
+  const max = step * 6;
+  return { max, ticks: [0, step, step * 2, step * 3, step * 4, step * 5, max] };
 }

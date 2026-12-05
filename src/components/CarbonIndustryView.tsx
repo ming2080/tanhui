@@ -44,7 +44,7 @@ import {
   BadgeCheck,
 } from 'lucide-react';
 import { PeakControlRankingItem } from '../types';
-import { PEAK_CONTROL_RANKING, calcPeakControlStats } from '../data/carbonIndustryData';
+import { PEAK_CONTROL_RANKING, calcPeakControlStats, peakTrendAxisScale } from '../data/carbonIndustryData';
 
 // 计算 SVG 平滑贝塞尔曲线路径
 function createSmoothPath(points: { x: number; y: number }[]): string {
@@ -626,7 +626,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
     const peakControlStats = calcPeakControlStats(PEAK_CONTROL_RANKING);
 
     // 计算成效趋势的 SVG 坐标 (宽 960, 高 290)
-    // Y 轴范围: 0 ~ 9000 万吨, 7 个刻度 (0, 1500, 3000, 4500, 6000, 7500, 9000)
+    // Y 轴范围与 7 档刻度由月度趋势序列计算得出，不再写死 0 ~ 9000（当前序列最大值 5860，轴最大值 6000，刻度 0/1000/…/6000）
     // X 轴: 2026年全年月度点 (26-01 ~ 26-12)
     const svgWidth = 960;
     const svgHeight = 290;
@@ -636,7 +636,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
     const padBottom = 32;
     const chartW = svgWidth - padLeft - padRight;
     const chartH = svgHeight - padTop - padBottom;
-    const maxY = 9000;
+    const { max: maxY, ticks: trendTicks } = peakTrendAxisScale(FORESTRY_PEAK_TREND.map((pt) => pt.value));
 
     const points = FORESTRY_PEAK_TREND.map((pt, idx) => {
       const x = padLeft + (idx / (FORESTRY_PEAK_TREND.length - 1)) * chartW;
@@ -1233,7 +1233,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
               })()}
 
               {/* Y 轴水平网格线与刻度 */}
-              {[0, 1500, 3000, 4500, 6000, 7500, 9000].map((val) => {
+              {trendTicks.map((val) => {
                 const y = padTop + chartH - (val / maxY) * chartH;
                 return (
                   <g key={val}>
@@ -1499,7 +1499,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
           <div className="relative w-full overflow-hidden select-none py-1">
             <svg viewBox={`0 0 ${svgWidth} ${svgHeight}`} className="w-full h-auto max-h-[350px] drop-shadow-md">
               {/* Y 轴水平网格线 */}
-              {[0, 1500, 3000, 4500, 6000, 7500, 9000].map((val) => {
+              {trendTicks.map((val) => {
                 const y = padTop + chartH - (val / maxY) * chartH;
                 return (
                   <g key={val}>
@@ -1574,7 +1574,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                   <stop offset="100%" stopColor="#00c88c" stopOpacity="0.02" />
                 </linearGradient>
               </defs>
-              {[0, 1500, 3000, 4500, 6000, 7500, 9000].map((val) => {
+              {trendTicks.map((val) => {
                 const y = padTop + chartH - (val / maxY) * chartH;
                 return (
                   <g key={val}>
