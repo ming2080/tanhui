@@ -229,3 +229,71 @@ export interface PeakControlRankingItem {
   status: '超前推进' | '达标在控' | '重点监管';
   updatedAt: string;
 }
+
+/** 碳金融：贷款产品 */
+export interface LoanProduct {
+  id: string;
+  bankName: string; // 所属金融机构
+  productName: string; // 贷款产品
+  productType: string; // 产品类型: 质押贷, 信用贷, 抵押贷
+  interestRate: number; // 贷款利率(%)
+  loanTermYears: number; // 贷款期限(年)
+  maxLoanAmount: number; // 最大贷款金额(元)
+  disbursedAmount: number; // 已放款金额(元)
+  repaymentMethod: string; // 还款方式: 等额本金, 等额本息, 先息后本, 按期还本付息, 一次性还本付息
+  publishDate: string; // 发布日期 (2026年10月份近期降序)
+  description?: string;
+}
+
+/** 碳金融：申贷记录 */
+export interface LoanServiceApplication {
+  id: string;
+  region: string; // 所属行政区划
+  companyName: string; // 申贷企业
+  creditCode?: string; // 统一社会信用代码
+  legalPerson?: string; // 法定代表人
+  legalPersonId?: string; // 法人证件号
+  idCard?: string; // 身份证号码
+  productName: string; // 贷款产品
+  bankName: string; // 承办金融机构
+  interestRate?: number; // 授信利率
+  applyAmount: number; // 申贷金额(元)
+  loanTermYears: number; // 贷款年限
+  status: '待审核' | '审核中' | '审批通过' | '待放款' | '已放款' | '已结清' | '已驳回'; // 申贷状态
+  applyDate: string; // 申贷时间 (2026年10月份近期降序)
+  disbursedAmount: number; // 已放款金额(元)
+  repaymentMethod: string; // 还款方式
+  contactPerson?: string; // 联系人
+  contactPhone?: string; // 联系电话
+  pledgeCarbonVolume?: number; // 质押固碳量(吨)
+  attachmentName?: string; // 附件材料
+  description?: string;
+}
+
+/** 碳金融总览申贷审核统计：四类状态笔数与占比均由申贷记录计算 */
+export interface LoanAuditBreakdown {
+  totalCount: number; // 申贷总笔数
+  approvedCount: number; // 审批通过（含审批通过/待放款/已放款/已结清）
+  reviewingCount: number; // 审核中
+  pendingCount: number; // 待审核
+  rejectedCount: number; // 已驳回
+  approvedRate: number; // 审批通过占比 (%)
+  reviewingRate: number; // 审核中占比 (%)
+  pendingRate: number; // 待审核占比 (%)
+  rejectedRate: number; // 已驳回占比 (%)
+}
+
+/** 碳金融总览产品类型放款占比：已放款金额按贷款产品类型汇总 */
+export interface ProductDisbursementShare {
+  productType: string; // 产品类型: 质押贷 / 信用贷 / 抵押贷
+  disbursedAmount: number; // 已放款金额（元）
+  shareRate: number; // 占放款总额 (%)
+}
+
+/** 承办金融机构放款贡献排行：按已放款金额降序，仅含已放款银行 */
+export interface BankDisbursementRank {
+  rank: number;
+  bankName: string; // 承办金融机构
+  productName: string; // 核心产品（该行已放款金额最大的一笔申贷产品）
+  disbursedAmount: number; // 累计放款（元）
+}

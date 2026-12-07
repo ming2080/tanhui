@@ -49,6 +49,12 @@ import {
   Award,
 } from 'lucide-react';
 import { RevenueStatsView } from './RevenueStatsView';
+import type { LoanProduct, LoanServiceApplication } from '../types';
+import {
+  rankBanksByDisbursement,
+  summarizeDisbursementByProduct,
+  summarizeLoanAudit,
+} from '../data/carbonFinanceData';
 
 
 export interface NewsItem {
@@ -63,44 +69,6 @@ export interface NewsItem {
   category: 'news' | 'policy';
   author: string;
   views: number;
-}
-
-export interface LoanProduct {
-  id: string;
-  bankName: string; // 所属金融机构
-  productName: string; // 贷款产品
-  productType: string; // 产品类型: 质押贷, 信用贷, 抵押贷
-  interestRate: number; // 贷款利率(%)
-  loanTermYears: number; // 贷款期限(年)
-  maxLoanAmount: number; // 最大贷款金额(元)
-  disbursedAmount: number; // 已放款金额(元)
-  repaymentMethod: string; // 还款方式: 等额本金, 等额本息, 先息后本, 按期还本付息, 一次性还本付息
-  publishDate: string; // 发布日期 (2026年10月份近期降序)
-  description?: string;
-}
-
-export interface LoanServiceApplication {
-  id: string;
-  region: string; // 所属行政区划
-  companyName: string; // 申贷企业
-  creditCode?: string; // 统一社会信用代码
-  legalPerson?: string; // 法定代表人
-  legalPersonId?: string; // 法人证件号
-  idCard?: string; // 身份证号码
-  productName: string; // 贷款产品
-  bankName: string; // 承办金融机构
-  interestRate?: number; // 授信利率
-  applyAmount: number; // 申贷金额(元)
-  loanTermYears: number; // 贷款年限
-  status: '待审核' | '审核中' | '审批通过' | '待放款' | '已放款' | '已结清' | '已驳回'; // 申贷状态
-  applyDate: string; // 申贷时间 (2026年10月份近期降序)
-  disbursedAmount: number; // 已放款金额(元)
-  repaymentMethod: string; // 还款方式
-  contactPerson?: string; // 联系人
-  contactPhone?: string; // 联系电话
-  pledgeCarbonVolume?: number; // 质押固碳量(吨)
-  attachmentName?: string; // 附件材料
-  description?: string;
 }
 
 export interface InsuranceProduct {
@@ -2483,6 +2451,55 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
     };
   }, [loanApplications, loanProducts]);
 
+  // 总览申贷审核统计、产品类型放款占比与承办行放款排行均由申贷记录计算得出
+  const loanAudit = useMemo(() => summarizeLoanAudit(loanApplications), [loanApplications]);
+  const productDisbursement = useMemo(
+    () => summarizeDisbursementByProduct(loanApplications, loanProducts),
+    [loanApplications, loanProducts],
+  );
+  const bankDisbursementRanks = useMemo(
+    () => rankBanksByDisbursement(loanApplications),
+    [loanApplications],
+  );
+
+  // 环形图弧长：圆周按 r=38 取 238，弧段长度与偏移由占比推导
+  const DONUT_CIRCUMFERENCE = 238;
+  const auditDonutSegments = useMemo(() => {
+    const items = [
+      { key: 'approved', color: '#00c88c', rate: loanAudit.approvedRate },
+      { key: 'reviewing', color: '#00b4d8', rate: loanAudit.reviewingRate },
+      { key: 'pending', color: '#f59e0b', rate: loanAudit.pendingRate },
+      { key: 'rejected', color: '#f43f5e', rate: loanAudit.rejectedRate },
+    ];
+    let offset = 0;
+    return items.map((item) => {
+      const length = (item.rate / 100) * DONUT_CIRCUMFERENCE;
+      const segment = { ...item, length, offset };
+      offset -= length;
+      return segment;
+    });
+  }, [loanAudit]);
+  const productDonutSegments = useMemo(() => {
+    const colors: Record<string, string> = {
+      '质押贷': '#00c88c',
+      '信用贷': '#06b6d4',
+      '抵押贷': '#6366f1',
+      '其他': '#94a3b8',
+    };
+    let offset = 0;
+    return productDisbursement.shares.map((share) => {
+      const length = (share.shareRate / 100) * DONUT_CIRCUMFERENCE;
+      const segment = {
+        key: share.productType,
+        color: colors[share.productType] ?? '#94a3b8',
+        length,
+        offset,
+      };
+      offset -= length;
+      return segment;
+    });
+  }, [productDisbursement]);
+
   const totalAppPages = Math.max(1, Math.ceil(filteredLoanApplications.length / appPageSize));
   const displayedLoanApplications = useMemo(() => {
     const start = (appPage - 1) * appPageSize;
@@ -4163,61 +4180,31 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                               申贷审核统计
                             </h3>
                           </div>
-                          <span className="text-[11px] font-mono text-slate-400">共 158 笔申请</span>
+                          <span className="text-[11px] font-mono text-slate-400">共 {loanAudit.totalCount} 笔申请</span>
                         </div>
 
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                           {/* Donut SVG 1 */}
                           <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
                             <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                              {/* 审批通过 (62%) */}
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="38"
-                                fill="transparent"
-                                stroke="#00c88c"
-                                strokeWidth="18"
-                                strokeDasharray="148 238"
-                                strokeDashoffset="0"
-                              />
-                              {/* 审核中 (20.3%) */}
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="38"
-                                fill="transparent"
-                                stroke="#00b4d8"
-                                strokeWidth="18"
-                                strokeDasharray="48 238"
-                                strokeDashoffset="-148"
-                              />
-                              {/* 待审核 (11.4%) */}
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="38"
-                                fill="transparent"
-                                stroke="#f59e0b"
-                                strokeWidth="18"
-                                strokeDasharray="27 238"
-                                strokeDashoffset="-196"
-                              />
-                              {/* 已驳回 (6.3%) */}
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="38"
-                                fill="transparent"
-                                stroke="#f43f5e"
-                                strokeWidth="18"
-                                strokeDasharray="15 238"
-                                strokeDashoffset="-223"
-                              />
+                              {/* 四类审核状态弧段：长度与占比均由申贷记录计算 */}
+                              {auditDonutSegments.map((seg) => (
+                                <circle
+                                  key={seg.key}
+                                  cx="50"
+                                  cy="50"
+                                  r="38"
+                                  fill="transparent"
+                                  stroke={seg.color}
+                                  strokeWidth="18"
+                                  strokeDasharray={`${seg.length.toFixed(1)} ${DONUT_CIRCUMFERENCE}`}
+                                  strokeDashoffset={seg.offset.toFixed(1)}
+                                />
+                              ))}
                             </svg>
                             {/* Inner Circle Label */}
                             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                              <span className="text-lg font-black font-mono text-white leading-none">158</span>
+                              <span className="text-lg font-black font-mono text-white leading-none">{loanAudit.totalCount}</span>
                               <span className="text-[10px] text-slate-400 font-sans mt-0.5">申贷总笔数</span>
                             </div>
                           </div>
@@ -4229,7 +4216,7 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#00c88c]" />
                                 <span className="text-slate-200">审批通过</span>
                               </div>
-                              <span className="font-mono text-emerald-400 font-bold">98 笔 (62.0%)</span>
+                              <span className="font-mono text-emerald-400 font-bold">{loanAudit.approvedCount} 笔 ({loanAudit.approvedRate.toFixed(1)}%)</span>
                             </div>
 
                             <div className="flex items-center justify-between p-1.5 rounded-lg bg-[#0e1a38] border border-[#1a2b52]">
@@ -4237,7 +4224,7 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#00b4d8]" />
                                 <span className="text-slate-200">审核中</span>
                               </div>
-                              <span className="font-mono text-teal-300 font-bold">32 笔 (20.3%)</span>
+                              <span className="font-mono text-teal-300 font-bold">{loanAudit.reviewingCount} 笔 ({loanAudit.reviewingRate.toFixed(1)}%)</span>
                             </div>
 
                             <div className="flex items-center justify-between p-1.5 rounded-lg bg-[#0e1a38] border border-[#1a2b52]">
@@ -4245,7 +4232,7 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#f59e0b]" />
                                 <span className="text-slate-200">待审核</span>
                               </div>
-                              <span className="font-mono text-amber-300 font-bold">18 笔 (11.4%)</span>
+                              <span className="font-mono text-amber-300 font-bold">{loanAudit.pendingCount} 笔 ({loanAudit.pendingRate.toFixed(1)}%)</span>
                             </div>
 
                             <div className="flex items-center justify-between p-1.5 rounded-lg bg-[#0e1a38] border border-[#1a2b52]">
@@ -4253,7 +4240,7 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                                 <span className="w-2.5 h-2.5 rounded-full bg-[#f43f5e]" />
                                 <span className="text-slate-200">已驳回</span>
                               </div>
-                              <span className="font-mono text-rose-400 font-bold">10 笔 (6.3%)</span>
+                              <span className="font-mono text-rose-400 font-bold">{loanAudit.rejectedCount} 笔 ({loanAudit.rejectedRate.toFixed(1)}%)</span>
                             </div>
                           </div>
                         </div>
@@ -4268,79 +4255,63 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                               申请放款统计 (产品类型)
                             </h3>
                           </div>
-                          <span className="text-[11px] font-mono text-emerald-400">累计放款 1.68 亿元</span>
+                          <span className="text-[11px] font-mono text-emerald-400">累计放款 {(productDisbursement.totalDisbursed / 100000000).toFixed(2)} 亿元</span>
                         </div>
 
                         <div className="flex flex-col sm:flex-row items-center justify-between gap-4">
                           {/* Donut SVG 2 */}
                           <div className="relative w-36 h-36 shrink-0 flex items-center justify-center">
                             <svg viewBox="0 0 100 100" className="w-full h-full -rotate-90">
-                              {/* 质押贷 (52.4%) */}
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="38"
-                                fill="transparent"
-                                stroke="#00c88c"
-                                strokeWidth="18"
-                                strokeDasharray="125 238"
-                                strokeDashoffset="0"
-                              />
-                              {/* 信用贷 (28.6%) */}
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="38"
-                                fill="transparent"
-                                stroke="#06b6d4"
-                                strokeWidth="18"
-                                strokeDasharray="68 238"
-                                strokeDashoffset="-125"
-                              />
-                              {/* 抵押贷 (19.0%) */}
-                              <circle
-                                cx="50"
-                                cy="50"
-                                r="38"
-                                fill="transparent"
-                                stroke="#6366f1"
-                                strokeWidth="18"
-                                strokeDasharray="45 238"
-                                strokeDashoffset="-193"
-                              />
+                              {/* 各产品类型放款占比弧段：长度与占比均由申贷记录计算 */}
+                              {productDonutSegments.map((seg) => (
+                                <circle
+                                  key={seg.key}
+                                  cx="50"
+                                  cy="50"
+                                  r="38"
+                                  fill="transparent"
+                                  stroke={seg.color}
+                                  strokeWidth="18"
+                                  strokeDasharray={`${seg.length.toFixed(1)} ${DONUT_CIRCUMFERENCE}`}
+                                  strokeDashoffset={seg.offset.toFixed(1)}
+                                />
+                              ))}
                             </svg>
                             {/* Inner Circle Label */}
                             <div className="absolute inset-0 flex flex-col items-center justify-center pointer-events-none text-center">
-                              <span className="text-base font-black font-mono text-[#00c88c] leading-none">1.68亿</span>
+                              <span className="text-base font-black font-mono text-[#00c88c] leading-none">{(productDisbursement.totalDisbursed / 100000000).toFixed(2)}亿</span>
                               <span className="text-[10px] text-slate-400 font-sans mt-0.5">放款总额</span>
                             </div>
                           </div>
 
                           {/* Legend Breakdown */}
                           <div className="flex-1 space-y-2 text-xs font-sans w-full">
-                            <div className="flex items-center justify-between p-2 rounded-lg bg-[#0e1a38] border border-[#1a2b52]">
-                              <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-[#00c88c]" />
-                                <span className="text-slate-200">质押贷 (碳汇收益权)</span>
-                              </div>
-                              <span className="font-mono text-emerald-400 font-bold">8,800万 (52.4%)</span>
-                            </div>
-
-                            <div className="flex items-center justify-between p-2 rounded-lg bg-[#0e1a38] border border-[#1a2b52]">
-                              <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-[#06b6d4]" />
-                                <span className="text-slate-200">信用贷 (林业生态信用)</span>
-                              </div>
-                              <span className="font-mono text-cyan-300 font-bold">4,800万 (28.6%)</span>
-                            </div>
-
-                            <div className="flex items-center justify-between p-2 rounded-lg bg-[#0e1a38] border border-[#1a2b52]">
-                              <div className="flex items-center gap-2">
-                                <span className="w-2.5 h-2.5 rounded-full bg-[#6366f1]" />
-                                <span className="text-slate-200">抵押贷 (林权+碳资产)</span>
-                              </div>
-                              <span className="font-mono text-indigo-300 font-bold">3,200万 (19.0%)</span>
-                            </div>
+                            {productDisbursement.shares.map((share) => {
+                              const subLabel: Record<string, string> = {
+                                '质押贷': '质押贷 (碳汇收益权)',
+                                '信用贷': '信用贷 (林业生态信用)',
+                                '抵押贷': '抵押贷 (林权+碳资产)',
+                              };
+                              const dotColor: Record<string, string> = {
+                                '质押贷': 'bg-[#00c88c]',
+                                '信用贷': 'bg-[#06b6d4]',
+                                '抵押贷': 'bg-[#6366f1]',
+                              };
+                              const textColor: Record<string, string> = {
+                                '质押贷': 'text-emerald-400',
+                                '信用贷': 'text-cyan-300',
+                                '抵押贷': 'text-indigo-300',
+                              };
+                              return (
+                                <div key={share.productType} className="flex items-center justify-between p-2 rounded-lg bg-[#0e1a38] border border-[#1a2b52]">
+                                  <div className="flex items-center gap-2">
+                                    <span className={`w-2.5 h-2.5 rounded-full ${dotColor[share.productType] ?? 'bg-[#94a3b8]'}`} />
+                                    <span className="text-slate-200">{subLabel[share.productType] ?? share.productType}</span>
+                                  </div>
+                                  <span className={`font-mono font-bold ${textColor[share.productType] ?? 'text-slate-300'}`}>{(share.disbursedAmount / 10000).toLocaleString('zh-CN')}万 ({share.shareRate.toFixed(1)}%)</span>
+                                </div>
+                              );
+                            })}
                           </div>
                         </div>
                       </div>
@@ -4419,7 +4390,7 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                             承办金融机构放款贡献排行榜
                           </h3>
                         </div>
-                        <span className="text-[11px] text-slate-400 font-mono">前5大支持行</span>
+                        <span className="text-[11px] text-slate-400 font-mono">已放款银行 {bankDisbursementRanks.length} 家</span>
                       </div>
 
                       <div className="overflow-x-auto">
@@ -4433,13 +4404,8 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-[#18284c]/60">
-                            {[
-                              { rank: 1, name: '中国农业银行合肥分行', product: '绿碳贷·碳汇质押', amount: '82,000,000' },
-                              { rank: 2, name: '徽商银行合肥分行', product: '碳汇通·信用贷', amount: '36,000,000' },
-                              { rank: 3, name: '国家开发银行安徽省分行', product: 'CCER专项扶持贷', amount: '28,000,000' },
-                              { rank: 4, name: '中国工商银行合肥高新支行', product: '工银绿碳·林权抵押', amount: '14,000,000' },
-                              { rank: 5, name: '中国邮政储蓄银行肥西县支行', product: '乡村振兴·普惠贷', amount: '8,000,000' },
-                            ].map((item) => (
+                            {/* 承办行放款排行：按已放款金额降序，由申贷记录计算 */}
+                            {bankDisbursementRanks.map((item) => (
                               <tr key={item.rank} className="hover:bg-[#0f1d3f] transition-colors">
                                 <td className="py-2.5 px-2 text-center font-mono font-bold">
                                   <span className={`w-5 h-5 rounded-full inline-flex items-center justify-center text-[10px] ${
@@ -4451,14 +4417,14 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                                     {item.rank}
                                   </span>
                                 </td>
-                                <td className="py-2.5 px-2 font-medium text-slate-200">{item.name}</td>
+                                <td className="py-2.5 px-2 font-medium text-slate-200">{item.bankName}</td>
                                 <td className="py-2.5 px-2 text-center">
                                   <span className="px-2 py-0.5 rounded text-[10px] bg-[#0c1836] border border-[#1d2f5a] text-emerald-300">
-                                    {item.product}
+                                    {item.productName}
                                   </span>
                                 </td>
                                 <td className="py-2.5 px-2 text-right font-mono font-bold text-[#00c88c]">
-                                  ￥{item.amount}
+                                  ￥{item.disbursedAmount.toLocaleString('zh-CN')}
                                 </td>
                               </tr>
                             ))}
