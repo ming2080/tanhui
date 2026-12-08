@@ -44,7 +44,7 @@ import {
   BadgeCheck,
 } from 'lucide-react';
 import { PeakControlRankingItem } from '../types';
-import { PEAK_CONTROL_RANKING, calcPeakControlStats, peakTrendAxisScale } from '../data/carbonIndustryData';
+import { PEAK_CONTROL_RANKING, calcPeakControlStats, peakTrendAxisScale, axisScaleFiveTicks } from '../data/carbonIndustryData';
 
 // 计算 SVG 平滑贝塞尔曲线路径
 function createSmoothPath(points: { x: number; y: number }[]): string {
@@ -138,6 +138,12 @@ const MONTHLY_EMISSIONS: MonthlyEmission[] = [
   { month: '2026-11', enterprise: 0, industry: 0, sector: 0, isPending: true },
   { month: '2026-12', enterprise: 0, industry: 0, sector: 0, isPending: true },
 ];
+
+// 地市达峰图与月度排放图坐标轴：最大值与 6 档刻度由当前数据计算得出，不再写死 7500 / 18000
+// （当前地市最大值 6720 → 轴最大值 10000；月度单项最大值 7650 → 轴最大值 10000；月度三项合计最大值 18260 → 轴最大值 25000）
+const cityPeakScale = axisScaleFiveTicks(CITY_PEAK_DATA.flatMap((c) => [c.predicted, c.actual]));
+const monthlySingleScale = axisScaleFiveTicks(MONTHLY_EMISSIONS.flatMap((m) => [m.enterprise, m.industry, m.sector]));
+const monthlyStackedScale = axisScaleFiveTicks(MONTHLY_EMISSIONS.map((m) => m.enterprise + m.industry + m.sector));
 
 export interface PeakTrendPoint {
   year: string; // 月份标识 (如 '26-01', '26-02', ..., '26-12')
@@ -3012,7 +3018,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                 const padB = 32;
                 const plotW = svgW - padL - padR;
                 const plotH = svgH - padT - padB;
-                const maxVal = 7500;
+                const maxVal = cityPeakScale.max;
                 const bottomY = padT + plotH;
 
                 const coords = CITY_PEAK_DATA.map((c, i) => {
@@ -3055,7 +3061,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                       </defs>
 
                       {/* Y轴网格线及刻度标签 */}
-                      {[7500, 6000, 4500, 3000, 1500, 0].map((v) => {
+                      {cityPeakScale.ticks.map((v) => {
                         const y = padT + ((maxVal - v) / maxVal) * plotH;
                         return (
                           <g key={v} className="pointer-events-none">
@@ -3209,8 +3215,8 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                     const isHovered = hoveredCity?.city === c.city;
                     const percent = ((c.actual / c.predicted) * 100).toFixed(1);
                     const isOver = c.actual > c.predicted;
-                    const actRatio = Math.min(100, (c.actual / 7500) * 100);
-                    const predRatio = Math.min(100, (c.predicted / 7500) * 100);
+                    const actRatio = Math.min(100, (c.actual / cityPeakScale.max) * 100);
+                    const predRatio = Math.min(100, (c.predicted / cityPeakScale.max) * 100);
 
                     return (
                       <div
@@ -3267,9 +3273,9 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
 
               {cityChartStyle === 'bar' && (
                 <div className="relative flex-1 min-h-[200px] flex flex-col justify-end pt-4 pb-1">
-                  {/* 背景网格线刻度: 7500, 6000, 4500, 3000, 1500, 0 */}
+                  {/* 背景网格线刻度由地市达峰数据计算得出 */}
                   <div className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none text-[10px] text-slate-500 font-mono pr-2">
-                    {[7500, 6000, 4500, 3000, 1500, 0].map((val) => (
+                    {cityPeakScale.ticks.map((val) => (
                       <div key={val} className="flex items-center w-full">
                         <span className="w-8 text-right pr-2">{val}</span>
                         <div className="flex-1 border-b border-[#18284c]/60" />
@@ -3281,8 +3287,8 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                   <div className="relative z-10 flex items-end justify-between pl-10 pr-3 h-[180px]">
                     {CITY_PEAK_DATA.map((c) => {
                       const isHovered = hoveredCity?.city === c.city;
-                      const predHeight = (c.predicted / 7500) * 165;
-                      const actHeight = (c.actual / 7500) * 165;
+                      const predHeight = (c.predicted / cityPeakScale.max) * 165;
+                      const actHeight = (c.actual / cityPeakScale.max) * 165;
 
                       return (
                         <div
@@ -3689,9 +3695,9 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
             {/* 1. 分组柱状图 (默认新样式: 每月三柱并排对比) */}
             {emissionChartStyle === 'grouped_bar' && (
               <div className="relative w-full h-[200px] flex flex-col justify-end">
-                {/* 背景水平网格刻度 (7500, 6000, 4500, 3000, 1500, 0) */}
+                {/* 背景水平网格刻度由月度排放单项数据计算得出 */}
                 <div className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none text-[10px] text-slate-500 font-mono pr-2 pb-6">
-                  {[7500, 6000, 4500, 3000, 1500, 0].map((val) => (
+                  {monthlySingleScale.ticks.map((val) => (
                     <div key={val} className="flex items-center w-full">
                       <span className="w-8 text-right pr-2">{val}</span>
                       <div className="flex-1 border-b border-[#18284c]/60" />
@@ -3703,7 +3709,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                 <div className="relative z-10 flex items-end justify-between pl-10 pr-2 h-[165px] pb-6">
                   {MONTHLY_EMISSIONS.map((m) => {
                     const isHovered = hoveredMonth?.month === m.month;
-                    const maxScale = 7500;
+                    const maxScale = monthlySingleScale.max;
                     const hasData = !m.isPending && (m.enterprise > 0 || m.industry > 0 || m.sector > 0);
                     const entHeight = (m.enterprise / maxScale) * 140;
                     const indHeight = (m.industry / maxScale) * 140;
@@ -3782,9 +3788,9 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
             {/* 2. 堆叠柱状图 (三项总量堆叠柱图) */}
             {emissionChartStyle === 'stacked_bar' && (
               <div className="relative w-full h-[200px] flex flex-col justify-end">
-                {/* 背景水平网格刻度 (基于三项总和最大约 18000 万吨) */}
+                {/* 背景水平网格刻度由月度排放三项合计计算得出 */}
                 <div className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none text-[10px] text-slate-500 font-mono pr-2 pb-6">
-                  {[18000, 14000, 10000, 6000, 2000, 0].map((val) => (
+                  {monthlyStackedScale.ticks.map((val) => (
                     <div key={val} className="flex items-center w-full">
                       <span className="w-10 text-right pr-2">{val}</span>
                       <div className="flex-1 border-b border-[#18284c]/60" />
@@ -3797,7 +3803,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                   {MONTHLY_EMISSIONS.map((m) => {
                     const isHovered = hoveredMonth?.month === m.month;
                     const hasData = !m.isPending && (m.enterprise > 0 || m.industry > 0 || m.sector > 0);
-                    const maxStack = 18000;
+                    const maxStack = monthlyStackedScale.max;
                     const entHeight = (m.enterprise / maxStack) * 140;
                     const indHeight = (m.industry / maxStack) * 140;
                     const secHeight = (m.sector / maxStack) * 140;
@@ -3887,8 +3893,8 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                     </linearGradient>
                   </defs>
 
-                  {/* 背景水平网格线 (7500, 6000, 4500, 3000, 1500, 0) */}
-                  {[7500, 6000, 4500, 3000, 1500, 0].map((val, idx) => {
+                  {/* 背景水平网格线由月度排放单项数据计算得出 */}
+                  {monthlySingleScale.ticks.map((val, idx) => {
                     const y = 15 + idx * 27;
                     return (
                       <g key={val}>
@@ -3915,7 +3921,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
 
                   {/* 绘制 3 层堆叠面积折线 (仅绘制已有数据月份 26-01 ~ 26-10，26-11与26-12为待统计) */}
                   {(() => {
-                    const maxVal = 7500;
+                    const maxVal = monthlySingleScale.max;
                     const plotHeight = 135;
                     const baseY = 150;
                     const startX = 50;

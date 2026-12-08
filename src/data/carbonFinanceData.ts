@@ -1,10 +1,28 @@
 import type {
   BankDisbursementRank,
+  ChartAxisScale,
   LoanAuditBreakdown,
   LoanProduct,
   LoanServiceApplication,
   ProductDisbursementShare,
 } from '../types';
+
+/** 时间趋势图 Y 轴整齐刻度步长：与达峰管控页坐标轴同一取整规则（1 / 2 / 2.5 / 5 / 10 × 数量级） */
+function niceTimeStep(raw: number): number {
+  if (raw <= 0) return 1;
+  const mag = Math.pow(10, Math.floor(Math.log10(raw)));
+  const n = raw / mag;
+  const step = n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10;
+  return step * mag;
+}
+
+/** 时间趋势图 Y 轴：5 档刻度（4 等分、降序）由当前序列计算得出，空序列时最大值归 4 */
+export function timeAxisScale(values: number[]): ChartAxisScale {
+  const rawMax = values.length === 0 ? 0 : Math.max(...values);
+  const step = niceTimeStep(rawMax / 4);
+  const max = step * 4;
+  return { max, ticks: [max, step * 3, step * 2, step, 0] };
+}
 
 /** 审批通过类状态：审批通过 / 待放款 / 已放款 / 已结清（与申贷 KPI 口径一致） */
 const APPROVED_STATUSES: LoanServiceApplication['status'][] = ['审批通过', '待放款', '已放款', '已结清'];

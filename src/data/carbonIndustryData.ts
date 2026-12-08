@@ -69,3 +69,11 @@ export function peakTrendAxisScale(values: number[]): ChartAxisScale {
   const max = step * 6;
   return { max, ticks: [0, step, step * 2, step * 3, step * 4, step * 5, max] };
 }
+
+/** 6 档坐标轴（5 等分、降序刻度）：最大值与刻度由当前序列计算得出，空序列时最大值归 5 */
+export function axisScaleFiveTicks(values: number[]): ChartAxisScale {
+  const rawMax = values.length === 0 ? 0 : Math.max(...values);
+  const step = niceAxisStep(rawMax / 5);
+  const max = step * 5;
+  return { max, ticks: [max, step * 4, step * 3, step * 2, step, 0] };
+}

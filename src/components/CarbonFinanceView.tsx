@@ -54,6 +54,7 @@ import {
   rankBanksByDisbursement,
   summarizeDisbursementByProduct,
   summarizeLoanAudit,
+  timeAxisScale,
 } from '../data/carbonFinanceData';
 
 
@@ -5580,7 +5581,11 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                               { month: '26-10', fullDate: '2026年10月(近期/最新)', val: statsTimeMetric === 'amount' ? 186 : 45, growth: '+15.2%', isRecent: true },
                             ]);
 
-                            const maxVal = statsTimeMetric === 'amount' ? 200 : 50;
+                            // 时间趋势图 Y 轴：最大值与 5 档刻度由当前序列计算得出，不再写死 200 / 50
+                            // （当前按金额最大值 186 → 轴最大值 200；按企业数最大值 45 → 轴最大值 80）
+                            const timeScale = timeAxisScale(timePoints.map((item) => item.val));
+                            const timeGridRows = timeScale.ticks.map((tick, tickIdx) => ({ tick, y: [18, 49, 80, 111, 142][tickIdx] }));
+                            const maxVal = timeScale.max;
                             const pts = timePoints.map((item, idx) => ({
                               x: 28 + (idx / (timePoints.length - 1)) * 464,
                               y: 18 + (1 - item.val / maxVal) * 118,
@@ -5613,13 +5618,7 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                                   </defs>
 
                                   {/* Y 轴背景网格虚线与数值 */}
-                                  {[
-                                    { tick: statsTimeMetric === 'amount' ? 200 : 50, y: 18 },
-                                    { tick: statsTimeMetric === 'amount' ? 150 : 38, y: 49 },
-                                    { tick: statsTimeMetric === 'amount' ? 100 : 25, y: 80 },
-                                    { tick: statsTimeMetric === 'amount' ? 50 : 12, y: 111 },
-                                    { tick: 0, y: 142 },
-                                  ].map((grid) => (
+                                  {timeGridRows.map((grid) => (
                                     <g key={grid.tick}>
                                       <line
                                         x1="28"
