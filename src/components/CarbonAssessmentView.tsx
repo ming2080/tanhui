@@ -1,5 +1,10 @@
 import React, { useState } from 'react';
 import { calcOverallQualityScore, resolveQualityGrade } from '../data/carbonData';
+import {
+  PRICE_TREND_DATA,
+  PRICE_TREND_YEARS,
+  priceTrendAxisScale,
+} from '../data/carbonAssessmentData';
 import type { QualityDimensions } from '../types';
 import {
   FileText,
@@ -283,13 +288,7 @@ const PRESET_PROJECTS: ProjectOption[] = [
   },
 ];
 
-// 碳价趋势预测数据点 (2026 ~ 2033 近期及未来趋势预测，对应 image_6a27124b.png)
-const PRICE_TREND_YEARS = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
-const PRICE_TREND_DATA = {
-  conservative: [15, 22, 28, 45, 52, 58, 68, 80],
-  baseline: [20, 32, 38, 50, 60, 68, 78, 90],
-  optimistic: [28, 42, 52, 60, 70, 78, 88, 100],
-};
+// 碳价趋势预测数据点与 Y 轴刻度见 src/data/carbonAssessmentData.ts（最大值与 6 档刻度由三条预测序列计算得出，不再写死 100/20）
 
 interface CarbonAssessmentViewProps {
   username?: string;
@@ -316,6 +315,9 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
   // 综合得分与质量等级由五个维度得分计算得出（与原硬编码展示值一致：87/91/84/89）
   const overallScore = calcOverallQualityScore(currentProject.dimensions);
   const qualityGrade = resolveQualityGrade(overallScore);
+
+  // 碳价趋势预测图 Y 轴：最大值与 6 档刻度由三条预测序列计算得出（当前序列最大值 100 → 轴最大值 100，刻度 100/80/60/40/20/0）
+  const priceTrendScale = priceTrendAxisScale();
 
   // Active dimension filter for quality tab
   const [activeDimension, setActiveDimension] = useState<string>('all');
@@ -919,8 +921,8 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                   {/* SVG 趋势折线图 (8 个年份点: 2026 ~ 2033) */}
                   <div className="relative w-full h-[180px]">
                     <svg className="w-full h-full overflow-visible" viewBox="0 0 540 160">
-                      {/* 背景网格线与 Y 轴 (0, 20, 40, 60, 80, 100) */}
-                      {[100, 80, 60, 40, 20, 0].map((val, idx) => {
+                      {/* 背景网格线与 Y 轴（最大值与 6 档刻度由三条预测序列计算得出，不再写死 100/80/60/40/20/0） */}
+                      {priceTrendScale.ticks.map((val, idx) => {
                         const y = 15 + idx * 24;
                         return (
                           <g key={val}>
@@ -950,7 +952,7 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                         const getCoords = (dataArr: number[]) =>
                           dataArr.map((v, i) => ({
                             x: 40 + i * 68.5,
-                            y: 135 - (v / 100) * 120,
+                            y: 135 - (v / priceTrendScale.max) * 120,
                             val: v,
                             year: PRICE_TREND_YEARS[i],
                           }));
