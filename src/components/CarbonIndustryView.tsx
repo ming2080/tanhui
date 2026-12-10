@@ -43,8 +43,19 @@ import {
   FileText,
   BadgeCheck,
 } from 'lucide-react';
-import { PeakControlRankingItem } from '../types';
-import { PEAK_CONTROL_RANKING, calcPeakControlStats, peakTrendAxisScale, axisScaleFiveTicks } from '../data/carbonIndustryData';
+import { CityPeakData, MonthlyEmission, PeakControlRankingItem } from '../types';
+import {
+  CITY_PEAK_DATA,
+  FORESTRY_PEAK_PROJECTS_BY_CITY,
+  FORESTRY_PEAK_VALUE_BY_TYPE,
+  MONTHLY_EMISSIONS,
+  PEAK_CONTROL_RANKING,
+  SECTOR_GAUGES,
+  axisScaleFiveTicks,
+  calcForestryPeakKpi,
+  calcPeakControlStats,
+  peakTrendAxisScale,
+} from '../data/carbonIndustryData';
 
 // 计算 SVG 平滑贝塞尔曲线路径
 function createSmoothPath(points: { x: number; y: number }[]): string {
@@ -72,78 +83,15 @@ function createSmoothAreaPath(points: { x: number; y: number }[], bottomY: numbe
   return `${linePath} L ${points[points.length - 1].x.toFixed(1)} ${bottomY} L ${points[0].x.toFixed(1)} ${bottomY} Z`;
 }
 
-interface CityPeakData {
-  city: string;
-  predicted: number; // 预测达峰 (万吨)
-  actual: number;    // 实际排放 (万吨)
-}
-
-const CITY_PEAK_DATA: CityPeakData[] = [
-  { city: '合肥市', predicted: 3850, actual: 2980 },
-  { city: '芜湖市', predicted: 6720, actual: 4320 },
-  { city: '蚌埠市', predicted: 3380, actual: 3850 },
-  { city: '淮南市', predicted: 2860, actual: 2620 },
-  { city: '马鞍山', predicted: 5280, actual: 4850 },
-  { city: '淮北市', predicted: 1650, actual: 2580 },
-  { city: '铜陵市', predicted: 3920, actual: 3260 },
-  { city: '安庆市', predicted: 3860, actual: 3340 },
-  { city: '黄山市', predicted: 6720, actual: 5820 },
-];
-
-interface SectorGauge {
-  id: string;
-  name: string;
-  value: number; // 万吨
-  max: number;
-  color: string;
-  trackColor: string;
-  changeRate: string;
-  trend: 'up' | 'down';
-}
-
-const SECTOR_GAUGES: SectorGauge[] = [
-  { id: 'transport', name: '交通运输', value: 511, max: 650, color: '#00c88c', trackColor: '#0a231b', changeRate: '-3.8%', trend: 'down' },
-  { id: 'building', name: '建筑行业', value: 129, max: 200, color: '#10b981', trackColor: '#0b261e', changeRate: '-1.5%', trend: 'down' },
-  { id: 'finance', name: '金融行业', value: 153, max: 220, color: '#84cc16', trackColor: '#1d2a12', changeRate: '-0.8%', trend: 'down' },
-  { id: 'mining', name: '矿产石油', value: 165, max: 250, color: '#818cf8', trackColor: '#181b3d', changeRate: '+2.1%', trend: 'up' },
-  { id: 'catering', name: '餐饮服务', value: 142, max: 200, color: '#f97316', trackColor: '#301c10', changeRate: '-2.4%', trend: 'down' },
-  { id: 'energy', name: '能源开发', value: 236, max: 320, color: '#06b6d4', trackColor: '#0b2733', changeRate: '+1.2%', trend: 'up' },
-];
-
-// 全年12个月碳排放时间序列数据 (2026-01 ~ 2026-12，其中26-11与26-12未到期数据为0无柱图)
-const EMISSION_MONTHS = [
-  '2026-01', '2026-02', '2026-03', '2026-04', '2026-05', '2026-06',
-  '2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'
-];
-
-interface MonthlyEmission {
-  month: string;
-  enterprise: number; // 重点企业 (万吨)
-  industry: number;   // 重点行业 (万吨)
-  sector: number;     // 重点领域 (万吨)
-  isPending?: boolean; // 未到期标志 (数据全为0，不呈现柱状图)
-}
-
-const MONTHLY_EMISSIONS: MonthlyEmission[] = [
-  { month: '2026-01', enterprise: 2320, industry: 4230, sector: 7410 },
-  { month: '2026-02', enterprise: 2890, industry: 4560, sector: 7350 },
-  { month: '2026-03', enterprise: 3420, industry: 4950, sector: 7280 },
-  { month: '2026-04', enterprise: 3980, industry: 5320, sector: 7320 },
-  { month: '2026-05', enterprise: 4250, industry: 5540, sector: 7460 },
-  { month: '2026-06', enterprise: 4420, industry: 5680, sector: 7580 },
-  { month: '2026-07', enterprise: 4720, industry: 5890, sector: 7650 },
-  { month: '2026-08', enterprise: 4180, industry: 5620, sector: 7380 },
-  { month: '2026-09', enterprise: 3820, industry: 5410, sector: 7050 },
-  { month: '2026-10', enterprise: 3450, industry: 5260, sector: 6780 },
-  { month: '2026-11', enterprise: 0, industry: 0, sector: 0, isPending: true },
-  { month: '2026-12', enterprise: 0, industry: 0, sector: 0, isPending: true },
-];
-
 // 地市达峰图与月度排放图坐标轴：最大值与 6 档刻度由当前数据计算得出，不再写死 7500 / 18000
 // （当前地市最大值 6720 → 轴最大值 10000；月度单项最大值 7650 → 轴最大值 10000；月度三项合计最大值 18260 → 轴最大值 25000）
 const cityPeakScale = axisScaleFiveTicks(CITY_PEAK_DATA.flatMap((c) => [c.predicted, c.actual]));
 const monthlySingleScale = axisScaleFiveTicks(MONTHLY_EMISSIONS.flatMap((m) => [m.enterprise, m.industry, m.sector]));
 const monthlyStackedScale = axisScaleFiveTicks(MONTHLY_EMISSIONS.map((m) => m.enterprise + m.industry + m.sector));
+
+// 顶部 KPI 卡 1、2：项目数与在研转化率由各地市项目数推导，达峰值与中和对冲率由各固碳类型达峰值与中和量推导，不再写死 230 / 210 / 91.3% 与 1860 / 1236 / 66.5%
+// （当前各地市合计 230 项、进行中 210 项 → 转化率 91.3%；各类型达峰值合计 1860 万吨、中和 1236 万吨 → 对冲率 66.5%）
+const forestryPeakKpi = calcForestryPeakKpi(FORESTRY_PEAK_PROJECTS_BY_CITY, FORESTRY_PEAK_VALUE_BY_TYPE);
 
 export interface PeakTrendPoint {
   year: string; // 月份标识 (如 '26-01', '26-02', ..., '26-12')
@@ -1789,12 +1737,12 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                 </span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl lg:text-4xl font-black font-mono text-[#00c88c]">230</span>
+                <span className="text-3xl lg:text-4xl font-black font-mono text-[#00c88c]">{forestryPeakKpi.totalProjects}</span>
                 <span className="text-xl font-bold text-[#00c88c]">↑</span>
-                <span className="text-[11px] text-slate-300 ml-1 font-sans">进行中 210 ↑</span>
+                <span className="text-[11px] text-slate-300 ml-1 font-sans">进行中 {forestryPeakKpi.inProgressProjects} ↑</span>
               </div>
               <div className="text-[10px] text-slate-400 pt-1 border-t border-[#18284c]/60 flex justify-between">
-                <span>在研转化率 91.3%</span>
+                <span>在研转化率 {forestryPeakKpi.conversionRate.toFixed(1)}%</span>
                 <span className="text-[#00e699]">受控主体稳健</span>
               </div>
             </div>
@@ -1820,12 +1768,12 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                 </span>
               </div>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl lg:text-4xl font-black font-mono text-[#00c88c]">1860</span>
+                <span className="text-3xl lg:text-4xl font-black font-mono text-[#00c88c]">{forestryPeakKpi.peakValue}</span>
                 <span className="text-sm font-bold text-slate-200">万吨</span>
-                <span className="text-[11px] text-slate-300 ml-1 font-sans">中和 1236 ↑</span>
+                <span className="text-[11px] text-slate-300 ml-1 font-sans">中和 {forestryPeakKpi.neutralizedValue} ↑</span>
               </div>
               <div className="text-[10px] text-slate-400 pt-1 border-t border-[#18284c]/60 flex justify-between">
-                <span>中和对冲率 66.5%</span>
+                <span>中和对冲率 {forestryPeakKpi.offsetRate.toFixed(1)}%</span>
                 <span className="text-[#38bdf8]">抵消储备充足</span>
               </div>
             </div>

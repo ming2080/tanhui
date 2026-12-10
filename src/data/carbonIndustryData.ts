@@ -1,4 +1,4 @@
-import { ChartAxisScale, PeakControlRankingItem } from '../types';
+import { ChartAxisScale, CityPeakData, MonthlyEmission, PeakControlRankingItem, SectorGauge } from '../types';
 
 // ======================= 碳达峰管控数据（各地市达峰进度排名，2026 最新核算） =======================
 export const PEAK_CONTROL_RANKING: PeakControlRankingItem[] = [
@@ -76,4 +76,121 @@ export function axisScaleFiveTicks(values: number[]): ChartAxisScale {
   const step = niceAxisStep(rawMax / 5);
   const max = step * 5;
   return { max, ticks: [max, step * 4, step * 3, step * 2, step, 0] };
+}
+
+// ======================= 各地达峰情况 / 重点行业指标 / 全年碳排放月度序列 =======================
+// （原内联于 CarbonIndustryView.tsx，现下沉到数据层；数值与原内联一致）
+
+/** 各地市预测达峰与实际排放（万吨） */
+export const CITY_PEAK_DATA: CityPeakData[] = [
+  { city: '合肥市', predicted: 3850, actual: 2980 },
+  { city: '芜湖市', predicted: 6720, actual: 4320 },
+  { city: '蚌埠市', predicted: 3380, actual: 3850 },
+  { city: '淮南市', predicted: 2860, actual: 2620 },
+  { city: '马鞍山', predicted: 5280, actual: 4850 },
+  { city: '淮北市', predicted: 1650, actual: 2580 },
+  { city: '铜陵市', predicted: 3920, actual: 3260 },
+  { city: '安庆市', predicted: 3860, actual: 3340 },
+  { city: '黄山市', predicted: 6720, actual: 5820 },
+];
+
+/** 碳达峰重点行业指标（万吨） */
+export const SECTOR_GAUGES: SectorGauge[] = [
+  { id: 'transport', name: '交通运输', value: 511, max: 650, color: '#00c88c', trackColor: '#0a231b', changeRate: '-3.8%', trend: 'down' },
+  { id: 'building', name: '建筑行业', value: 129, max: 200, color: '#10b981', trackColor: '#0b261e', changeRate: '-1.5%', trend: 'down' },
+  { id: 'finance', name: '金融行业', value: 153, max: 220, color: '#84cc16', trackColor: '#1d2a12', changeRate: '-0.8%', trend: 'down' },
+  { id: 'mining', name: '矿产石油', value: 165, max: 250, color: '#818cf8', trackColor: '#181b3d', changeRate: '+2.1%', trend: 'up' },
+  { id: 'catering', name: '餐饮服务', value: 142, max: 200, color: '#f97316', trackColor: '#301c10', changeRate: '-2.4%', trend: 'down' },
+  { id: 'energy', name: '能源开发', value: 236, max: 320, color: '#06b6d4', trackColor: '#0b2733', changeRate: '+1.2%', trend: 'up' },
+];
+
+/** 全年 12 个月碳排放时间序列（2026-01 ~ 2026-12，其中 26-11 与 26-12 未到期数据为 0、无柱图） */
+export const MONTHLY_EMISSIONS: MonthlyEmission[] = [
+  { month: '2026-01', enterprise: 2320, industry: 4230, sector: 7410 },
+  { month: '2026-02', enterprise: 2890, industry: 4560, sector: 7350 },
+  { month: '2026-03', enterprise: 3420, industry: 4950, sector: 7280 },
+  { month: '2026-04', enterprise: 3980, industry: 5320, sector: 7320 },
+  { month: '2026-05', enterprise: 4250, industry: 5540, sector: 7460 },
+  { month: '2026-06', enterprise: 4420, industry: 5680, sector: 7580 },
+  { month: '2026-07', enterprise: 4720, industry: 5890, sector: 7650 },
+  { month: '2026-08', enterprise: 4180, industry: 5620, sector: 7380 },
+  { month: '2026-09', enterprise: 3820, industry: 5410, sector: 7050 },
+  { month: '2026-10', enterprise: 3450, industry: 5260, sector: 6780 },
+  { month: '2026-11', enterprise: 0, industry: 0, sector: 0, isPending: true },
+  { month: '2026-12', enterprise: 0, industry: 0, sector: 0, isPending: true },
+];
+
+// ======================= 林业单位碳达峰顶部 KPI：分项数据与汇总推导 =======================
+
+/** 各地市林业单位碳达峰项目数：项目总数与进行中数按地市分列（合计 230 项、进行中 210 项） */
+export interface ForestryPeakProjectStat {
+  city: string;
+  total: number; // 该地市项目总数（项）
+  inProgress: number; // 该地市进行中项目数（项）
+}
+
+export const FORESTRY_PEAK_PROJECTS_BY_CITY: ForestryPeakProjectStat[] = [
+  { city: '合肥市', total: 32, inProgress: 30 },
+  { city: '芜湖市', total: 30, inProgress: 28 },
+  { city: '蚌埠市', total: 26, inProgress: 24 },
+  { city: '淮南市', total: 24, inProgress: 22 },
+  { city: '马鞍山市', total: 28, inProgress: 26 },
+  { city: '淮北市', total: 20, inProgress: 18 },
+  { city: '铜陵市', total: 24, inProgress: 22 },
+  { city: '安庆市', total: 26, inProgress: 24 },
+  { city: '黄山市', total: 20, inProgress: 16 },
+];
+
+/** 林业单位碳达峰值按固碳类型分列：达峰值与已中和量（万吨，合计达峰值 1860 万吨、中和 1236 万吨） */
+export interface ForestryPeakValueStat {
+  type: string;
+  peakValue: number; // 该类型达峰值（万吨）
+  neutralized: number; // 该类型已中和量（万吨）
+}
+
+export const FORESTRY_PEAK_VALUE_BY_TYPE: ForestryPeakValueStat[] = [
+  { type: '造林固碳', peakValue: 520, neutralized: 360 },
+  { type: '森林抚育', peakValue: 380, neutralized: 260 },
+  { type: '竹林经营', peakValue: 290, neutralized: 190 },
+  { type: '湿地保护', peakValue: 240, neutralized: 160 },
+  { type: '退化林修复', peakValue: 230, neutralized: 140 },
+  { type: '林业碳票', peakValue: 200, neutralized: 126 },
+];
+
+export interface ForestryPeakKpi {
+  /** 林业单位碳达峰项目总数（项）：各地市项目数合计 */
+  totalProjects: number;
+  /** 进行中项目数（项）：各地市进行中数合计 */
+  inProgressProjects: number;
+  /** 在研转化率（%）：进行中占项目总数，保留一位小数 */
+  conversionRate: number;
+  /** 林业单位碳达峰值（万吨）：各固碳类型达峰值合计 */
+  peakValue: number;
+  /** 已中和量（万吨）：各固碳类型中和量合计 */
+  neutralizedValue: number;
+  /** 中和对冲率（%）：中和量占达峰值，保留一位小数 */
+  offsetRate: number;
+}
+
+/** 顶部两张 KPI 卡由分项数据推导：项目数与在研转化率由各地市项目数合计，中和对冲率由各类型达峰值与中和量合计；空记录时各项归零，避免除零 */
+export function calcForestryPeakKpi(
+  projectsByCity: ForestryPeakProjectStat[],
+  valueByType: ForestryPeakValueStat[],
+): ForestryPeakKpi {
+  const totalProjects = projectsByCity.reduce((sum, item) => sum + item.total, 0);
+  const inProgressProjects = projectsByCity.reduce((sum, item) => sum + item.inProgress, 0);
+  const peakValue = valueByType.reduce((sum, item) => sum + item.peakValue, 0);
+  const neutralizedValue = valueByType.reduce((sum, item) => sum + item.neutralized, 0);
+  return {
+    totalProjects,
+    inProgressProjects,
+    conversionRate: totalProjects > 0
+      ? Math.round((inProgressProjects / totalProjects) * 1000) / 10
+      : 0,
+    peakValue,
+    neutralizedValue,
+    offsetRate: peakValue > 0
+      ? Math.round((neutralizedValue / peakValue) * 1000) / 10
+      : 0,
+  };
 }

@@ -230,6 +230,34 @@ export interface PeakControlRankingItem {
   updatedAt: string;
 }
 
+/** 碳达峰管控各地达峰情况：地市预测达峰与实际排放 */
+export interface CityPeakData {
+  city: string;
+  predicted: number; // 预测达峰 (万吨)
+  actual: number; // 实际排放 (万吨)
+}
+
+/** 碳达峰重点行业指标：仪表盘数值与量程 */
+export interface SectorGauge {
+  id: string;
+  name: string;
+  value: number; // 万吨
+  max: number;
+  color: string;
+  trackColor: string;
+  changeRate: string;
+  trend: 'up' | 'down';
+}
+
+/** 全年碳排放月度序列：重点企业 / 重点行业 / 重点领域 */
+export interface MonthlyEmission {
+  month: string;
+  enterprise: number; // 重点企业 (万吨)
+  industry: number; // 重点行业 (万吨)
+  sector: number; // 重点领域 (万吨)
+  isPending?: boolean; // 未到期标志 (数据全为0，不呈现柱状图)
+}
+
 /** 碳金融：贷款产品 */
 export interface LoanProduct {
   id: string;
