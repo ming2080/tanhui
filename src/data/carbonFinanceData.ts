@@ -1,6 +1,7 @@
 import type {
   BankDisbursementRank,
   ChartAxisScale,
+  InsuranceTimePoint,
   LoanAuditBreakdown,
   LoanProduct,
   LoanServiceApplication,
@@ -22,6 +23,43 @@ export function timeAxisScale(values: number[]): ChartAxisScale {
   const step = niceTimeStep(rawMax / 4);
   const max = step * 4;
   return { max, ticks: [max, step * 3, step * 2, step, 0] };
+}
+
+/** 参保统计月度时间序列（按月升序）：参保金额与参保企业数同源，图表与当期值徽章共用 */
+export const INSURANCE_TIME_SERIES: InsuranceTimePoint[] = [
+  { month: '25-11', fullDate: '2025年11月', amount: 12, companies: 4, growth: '基准' },
+  { month: '25-12', fullDate: '2025年12月', amount: 20, companies: 6, growth: '+1.2%' },
+  { month: '26-01', fullDate: '2026年01月', amount: 25, companies: 8, growth: '+3.5%' },
+  { month: '26-02', fullDate: '2026年02月', amount: 32, companies: 9, growth: '-5.0%' },
+  { month: '26-03', fullDate: '2026年03月', amount: 40, companies: 12, growth: '+2.1%' },
+  { month: '26-04', fullDate: '2026年04月', amount: 58, companies: 16, growth: '+7.8%' },
+  { month: '26-05', fullDate: '2026年05月', amount: 70, companies: 19, growth: '+4.0%' },
+  { month: '26-06', fullDate: '2026年06月', amount: 78, companies: 22, growth: '-3.2%' },
+  { month: '26-07', fullDate: '2026年07月', amount: 116, companies: 29, growth: '+12.5%' },
+  { month: '26-08', fullDate: '2026年08月', amount: 122, companies: 31, growth: '+6.1%' },
+  { month: '26-09', fullDate: '2026年09月', amount: 156, companies: 38, growth: '+8.4%' },
+  { month: '26-10', fullDate: '2026年10月(近期/最新)', amount: 186, companies: 45, growth: '+15.2%' },
+];
+
+/** 参保统计最新月度点：序列末位即最新月，当期值徽章与“近期”标记的取值来源 */
+export function getLatestInsurancePoint(): InsuranceTimePoint {
+  return INSURANCE_TIME_SERIES[INSURANCE_TIME_SERIES.length - 1];
+}
+
+/** 参保统计时间趋势图序列：按所选指标取值、按所选排序排列，最新月带 isRecent 标记 */
+export function getInsuranceTimePoints(
+  metric: 'amount' | 'company',
+  sort: 'desc' | 'asc',
+): { month: string; fullDate: string; val: number; growth: string; isRecent?: boolean }[] {
+  const latest = getLatestInsurancePoint();
+  const ordered = sort === 'desc' ? [...INSURANCE_TIME_SERIES].reverse() : [...INSURANCE_TIME_SERIES];
+  return ordered.map((point) => ({
+    month: point.month,
+    fullDate: point.fullDate,
+    val: metric === 'amount' ? point.amount : point.companies,
+    growth: point.growth,
+    ...(point.month === latest.month ? { isRecent: true } : {}),
+  }));
 }
 
 /** 审批通过类状态：审批通过 / 待放款 / 已放款 / 已结清（与申贷 KPI 口径一致） */

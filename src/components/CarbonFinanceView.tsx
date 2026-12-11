@@ -51,6 +51,8 @@ import {
 import { RevenueStatsView } from './RevenueStatsView';
 import type { LoanProduct, LoanServiceApplication } from '../types';
 import {
+  getInsuranceTimePoints,
+  getLatestInsurancePoint,
   rankBanksByDisbursement,
   summarizeDisbursementByProduct,
   summarizeLoanAudit,
@@ -1503,6 +1505,12 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
   const [statsTimeMetric, setStatsTimeMetric] = useState<'amount' | 'company'>('amount');
   const [statsAreaMetric, setStatsAreaMetric] = useState<'amount' | 'company'>('amount');
   const [statsTimeSort, setStatsTimeSort] = useState<'desc' | 'asc'>('desc'); // 近期时间在先 (降序)
+
+  // 参保统计当期值：取自月度时间序列最新月，随指标切换在金额 / 企业数之间取值，不再写死 186万元 / 45家 / +15.2%
+  const latestInsurancePoint = getLatestInsurancePoint();
+  const latestInsuranceValue = statsTimeMetric === 'amount' ? latestInsurancePoint.amount : latestInsurancePoint.companies;
+  const latestInsuranceUnit = statsTimeMetric === 'amount' ? '万元' : '家';
+  const latestInsuranceMonth = latestInsurancePoint.fullDate.replace('(近期/最新)', '');
   const [statsAreaSort, setStatsAreaSort] = useState<'desc' | 'default'>('desc'); // 数值排序
   const [hoveredTimeIdx, setHoveredTimeIdx] = useState<number | null>(null);
   const [hoveredMapCity, setHoveredMapCity] = useState<{ name: string; value: number; amount: string; color: string } | null>(null);
@@ -5543,43 +5551,18 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-0.5">
                           <span className="flex items-center gap-1.5">
                             <span className="w-2 h-2 rounded-full bg-[#00c88c] animate-pulse" />
-                            <span>起始最新月度: <strong className="text-white font-mono bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800/60">2026年10月(近期首位)</strong></span>
+                            <span>起始最新月度: <strong className="text-white font-mono bg-emerald-950/60 px-1.5 py-0.5 rounded border border-emerald-800/60">{latestInsuranceMonth}(近期首位)</strong></span>
                           </span>
                           <span className="font-mono text-emerald-400">
-                            当期值: <strong className="font-bold text-white">{statsTimeMetric === 'amount' ? '186万元' : '45家'}</strong> (环比增速 <span className="text-[#00c88c] font-bold">+15.2%</span>)
+                            当期值: <strong className="font-bold text-white">{latestInsuranceValue}{latestInsuranceUnit}</strong> (环比增速 <span className="text-[#00c88c] font-bold">{latestInsurancePoint.growth}</span>)
                           </span>
                         </div>
 
                         {/* 图表展示区 (根据选中的样式渲染) */}
                         <div className="pt-1 relative">
                           {(() => {
-                            const timePoints = (statsTimeSort === 'desc' ? [
-                              { month: '26-10', fullDate: '2026年10月(近期/最新)', val: statsTimeMetric === 'amount' ? 186 : 45, growth: '+15.2%', isRecent: true },
-                              { month: '26-09', fullDate: '2026年09月', val: statsTimeMetric === 'amount' ? 156 : 38, growth: '+8.4%' },
-                              { month: '26-08', fullDate: '2026年08月', val: statsTimeMetric === 'amount' ? 122 : 31, growth: '+6.1%' },
-                              { month: '26-07', fullDate: '2026年07月', val: statsTimeMetric === 'amount' ? 116 : 29, growth: '+12.5%' },
-                              { month: '26-06', fullDate: '2026年06月', val: statsTimeMetric === 'amount' ? 78 : 22, growth: '-3.2%' },
-                              { month: '26-05', fullDate: '2026年05月', val: statsTimeMetric === 'amount' ? 70 : 19, growth: '+4.0%' },
-                              { month: '26-04', fullDate: '2026年04月', val: statsTimeMetric === 'amount' ? 58 : 16, growth: '+7.8%' },
-                              { month: '26-03', fullDate: '2026年03月', val: statsTimeMetric === 'amount' ? 40 : 12, growth: '+2.1%' },
-                              { month: '26-02', fullDate: '2026年02月', val: statsTimeMetric === 'amount' ? 32 : 9, growth: '-5.0%' },
-                              { month: '26-01', fullDate: '2026年01月', val: statsTimeMetric === 'amount' ? 25 : 8, growth: '+3.5%' },
-                              { month: '25-12', fullDate: '2025年12月', val: statsTimeMetric === 'amount' ? 20 : 6, growth: '+1.2%' },
-                              { month: '25-11', fullDate: '2025年11月', val: statsTimeMetric === 'amount' ? 12 : 4, growth: '基准' },
-                            ] : [
-                              { month: '25-11', fullDate: '2025年11月', val: statsTimeMetric === 'amount' ? 12 : 4, growth: '基准' },
-                              { month: '25-12', fullDate: '2025年12月', val: statsTimeMetric === 'amount' ? 20 : 6, growth: '+1.2%' },
-                              { month: '26-01', fullDate: '2026年01月', val: statsTimeMetric === 'amount' ? 25 : 8, growth: '+3.5%' },
-                              { month: '26-02', fullDate: '2026年02月', val: statsTimeMetric === 'amount' ? 32 : 9, growth: '-5.0%' },
-                              { month: '26-03', fullDate: '2026年03月', val: statsTimeMetric === 'amount' ? 40 : 12, growth: '+2.1%' },
-                              { month: '26-04', fullDate: '2026年04月', val: statsTimeMetric === 'amount' ? 58 : 16, growth: '+7.8%' },
-                              { month: '26-05', fullDate: '2026年05月', val: statsTimeMetric === 'amount' ? 70 : 19, growth: '+4.0%' },
-                              { month: '26-06', fullDate: '2026年06月', val: statsTimeMetric === 'amount' ? 78 : 22, growth: '-3.2%' },
-                              { month: '26-07', fullDate: '2026年07月', val: statsTimeMetric === 'amount' ? 116 : 29, growth: '+12.5%' },
-                              { month: '26-08', fullDate: '2026年08月', val: statsTimeMetric === 'amount' ? 122 : 31, growth: '+6.1%' },
-                              { month: '26-09', fullDate: '2026年09月', val: statsTimeMetric === 'amount' ? 156 : 38, growth: '+8.4%' },
-                              { month: '26-10', fullDate: '2026年10月(近期/最新)', val: statsTimeMetric === 'amount' ? 186 : 45, growth: '+15.2%', isRecent: true },
-                            ]);
+                            // 时间趋势图序列：由参保统计月度时间序列按所选指标与排序推导，不再内联写死 12 个月度点
+                            const timePoints = getInsuranceTimePoints(statsTimeMetric, statsTimeSort);
 
                             // 时间趋势图 Y 轴：最大值与 5 档刻度由当前序列计算得出，不再写死 200 / 50
                             // （当前按金额最大值 186 → 轴最大值 200；按企业数最大值 45 → 轴最大值 80）

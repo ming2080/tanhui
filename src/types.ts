@@ -325,3 +325,12 @@ export interface BankDisbursementRank {
   productName: string; // 核心产品（该行已放款金额最大的一笔申贷产品）
   disbursedAmount: number; // 累计放款（元）
 }
+
+/** 碳金融参保统计月度时间点：参保金额与参保企业数同源，环比增速为展示口径 */
+export interface InsuranceTimePoint {
+  month: string; // 月份简写：25-11
+  fullDate: string; // 月份全称：2025年11月
+  amount: number; // 当月参保金额（万元）
+  companies: number; // 当月参保企业数（家）
+  growth: string; // 环比增速：首月为“基准”
+}
