@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PORTAL_MODULES, PortalModule } from '../data/portalModules';
+import { PORTAL_MODULES, PortalModule, getPortalSummary } from '../data/portalModules';
 import {
   Globe,
   Code2,
@@ -71,16 +71,16 @@ export const PortalView: React.FC<PortalViewProps> = ({
     }
   };
 
-  // Parabolic vertical offset calculation for 8 nodes to form an elegant arc
-  // Higher on the sides, curving gently lower towards the center
+  // 门户汇总由模块清单推导：子系统数、状态拆分与功能项数不再写死
+  const portalSummary = getPortalSummary();
+  const copyrightYear = new Date().getFullYear();
+
+  // 抛物线弧形偏移：中心位置与最大距离由当前模块数推导，增减子系统时自动适配
   const getArcOffset = (index: number) => {
-    // index: 0, 1, 2, 3, 4, 5, 6, 7
-    // normalized distance from center (index 3.5)
-    const distFromCenter = Math.abs(index - 3.5); // 3.5 -> 0.5
-    // Outer items (0, 7) have dist 3.5 -> lift up by ~42px
-    // Inner items (3, 4) have dist 0.5 -> dip by 0px
-    const yShift = (3.5 - distFromCenter) * 16; 
-    return yShift;
+    const center = (portalSummary.moduleCount - 1) / 2;
+    const maxDist = Math.max(center, 0.5);
+    const distFromCenter = Math.abs(index - center);
+    return (maxDist - distFromCenter) * 16;
   };
 
   return (
@@ -312,12 +312,17 @@ export const PortalView: React.FC<PortalViewProps> = ({
       {/* Footer (Quiet & authoritative) */}
       <footer className="relative z-30 py-2.5 px-6 border-t border-blue-950/40 bg-black/40 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 max-w-7xl mx-auto w-full">
         <div className="flex items-center gap-2">
-          <span>© 2026 碳汇管理智能系统版权所有</span>
+          <span>© {copyrightYear} 碳汇管理智能系统版权所有</span>
           <span>·</span>
           <span>国家林业与草原生态数据中心</span>
         </div>
         <div className="flex items-center gap-4 text-slate-500 font-mono text-[11px]">
-          <span>系统状态: 正常运行 (99.98%)</span>
+          <span>
+            系统状态: {portalSummary.moduleCount} 个子系统 · {portalSummary.normalCount} 正常
+            {portalSummary.activeCount > 0 ? ` / ${portalSummary.activeCount} 活跃` : ''}
+            {portalSummary.syncingCount > 0 ? ` / ${portalSummary.syncingCount} 同步中` : ''}
+            {' '}· {portalSummary.featureCount} 项功能
+          </span>
           <span>算法标准: IPCC 2006 / CCER 2.0</span>
         </div>
       </footer>

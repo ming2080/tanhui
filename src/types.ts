@@ -334,3 +334,13 @@ export interface InsuranceTimePoint {
   companies: number; // 当月参保企业数（家）
   growth: string; // 环比增速：首月为“基准”
 }
+
+/** 门户子系统汇总：总数、状态拆分、功能项与分类数均由门户模块清单计算 */
+export interface PortalSummary {
+  moduleCount: number; // 子系统总数
+  normalCount: number; // 正常运行数
+  activeCount: number; // 活跃运行数
+  syncingCount: number; // 同步中数
+  featureCount: number; // 功能项总数
+  categoryCount: number; // 分类总数
+}

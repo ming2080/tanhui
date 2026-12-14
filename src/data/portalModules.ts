@@ -1,3 +1,5 @@
+import type { PortalSummary } from '../types';
+
 export interface PortalModule {
   id: string;
   name: string;
@@ -135,3 +137,13 @@ export const PORTAL_MODULES: PortalModule[] = [
     systemStatus: 'normal',
   },
 ];
+
+/** 门户汇总：由模块清单实时推导，页脚状态与弧形布局不再写死模块数 */
+export const getPortalSummary = (modules: PortalModule[] = PORTAL_MODULES): PortalSummary => ({
+  moduleCount: modules.length,
+  normalCount: modules.filter((m) => m.systemStatus === 'normal').length,
+  activeCount: modules.filter((m) => m.systemStatus === 'active').length,
+  syncingCount: modules.filter((m) => m.systemStatus === 'syncing').length,
+  featureCount: modules.reduce((sum, m) => sum + m.features.length, 0),
+  categoryCount: new Set(modules.map((m) => m.category)).size,
+});
