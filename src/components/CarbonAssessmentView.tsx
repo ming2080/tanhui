@@ -1,11 +1,14 @@
 import React, { useState } from 'react';
 import { calcOverallQualityScore, resolveQualityGrade } from '../data/carbonData';
 import {
+  ASSESSMENT_DISTRICT_OPTIONS,
+  ASSESSMENT_ENTERPRISE_OPTIONS,
+  PRESET_ASSESSMENT_PROJECTS,
   PRICE_TREND_DATA,
   PRICE_TREND_YEARS,
   priceTrendAxisScale,
+  scenarioTotalSink,
 } from '../data/carbonAssessmentData';
-import type { QualityDimensions } from '../types';
 import {
   FileText,
   CheckCircle2,
@@ -19,274 +22,6 @@ import {
   Lightbulb,
 } from 'lucide-react';
 
-interface ScenarioDetail {
-  priceDesc: string;
-  annualSink: number;
-  years: number;
-  totalSink: number;
-  totalValueWan: number;
-  irr: number;
-  npvWan: number;
-  paybackYears: number;
-}
-
-interface ProjectOption {
-  id: string;
-  name: string;
-  district: string;
-  enterprise: string;
-  projectType: string;
-  treeSpecies: string;
-  areaMu: number;
-  // Quality Assessment Metrics（综合得分与质量等级由五个维度得分计算得出，不再硬编码）
-  dimensions: QualityDimensions;
-  // Value Assessment Metrics (Matching image_19410877.png, image_56b68066.png, image_6a27124b.png)
-  valueMetrics: {
-    totalCarbonStock: number; // 碳汇总量 (tCO₂e)
-    currentValueWan: number;   // 当前价值 (万元)
-    annualValueWan: number;    // 年均价值 (万元/年)
-    carbonPrice: number;       // 碳价 (元/tCO₂e)
-    irr: number;               // IRR (%)
-    npvWan: number;            // NPV (万元)
-    paybackYears: number;      // 投资回收期 (年)
-    scenarios: {
-      conservative: ScenarioDetail;
-      baseline: ScenarioDetail;
-      optimistic: ScenarioDetail;
-    };
-  };
-}
-
-const PRESET_PROJECTS: ProjectOption[] = [
-  {
-    id: 'p1',
-    name: '黄山市新安江流域常绿针阔混交造林碳汇示范项目',
-    district: '黄山市',
-    enterprise: '黄山生态林业发展集团有限公司',
-    projectType: 'CCER造林碳汇 (林业类温室气体自愿减排项目)',
-    treeSpecies: '马尾松、杉木、麻栎、毛竹混交林 (林龄12~18年)',
-    areaMu: 12500,
-    dimensions: {
-      authenticity: { score: 92, grade: 'A+' },
-      additionality: { score: 85, grade: 'A-' },
-      permanence: { score: 80, grade: 'B+' },
-      consistency: { score: 90, grade: 'A' },
-      completeness: { score: 88, grade: 'A-' },
-    },
-    valueMetrics: {
-      totalCarbonStock: 129.36,
-      currentValueWan: 782.12,
-      annualValueWan: 89.09,
-      carbonPrice: 50.0,
-      irr: 9.2,
-      npvWan: 86.0,
-      paybackYears: 12,
-      scenarios: {
-        conservative: {
-          priceDesc: '¥30/tCO2e (CCER底部价)',
-          annualSink: 128.65,
-          years: 30,
-          totalSink: 3859.5,
-          totalValueWan: 115.89,
-          irr: 5.8,
-          npvWan: 23.5,
-          paybackYears: 17.2,
-        },
-        baseline: {
-          priceDesc: '¥50/tCO2e (现货基准价)',
-          annualSink: 156.4,
-          years: 30,
-          totalSink: 4692.0,
-          totalValueWan: 234.6,
-          irr: 9.2,
-          npvWan: 86.0,
-          paybackYears: 12.0,
-        },
-        optimistic: {
-          priceDesc: '¥80/tCO2e (绿色金融溢价)',
-          annualSink: 185.2,
-          years: 30,
-          totalSink: 5556.0,
-          totalValueWan: 444.48,
-          irr: 13.8,
-          npvWan: 165.2,
-          paybackYears: 8.5,
-        },
-      },
-    },
-  },
-  {
-    id: 'p2',
-    name: '六安市大别山金寨水土涵养林生态增汇工程',
-    district: '六安市',
-    enterprise: '安徽省金寨林业生态开发总公司',
-    projectType: 'CCER森林抚育碳汇 (国家核证自愿减排量)',
-    treeSpecies: '落叶松、油茶、黄山松、栓皮栎混交林',
-    areaMu: 18200,
-    dimensions: {
-      authenticity: { score: 95, grade: 'A+' },
-      additionality: { score: 89, grade: 'A' },
-      permanence: { score: 88, grade: 'A-' },
-      consistency: { score: 92, grade: 'A+' },
-      completeness: { score: 91, grade: 'A+' },
-    },
-    valueMetrics: {
-      totalCarbonStock: 188.5,
-      currentValueWan: 1120.45,
-      annualValueWan: 132.8,
-      carbonPrice: 52.5,
-      irr: 11.4,
-      npvWan: 124.6,
-      paybackYears: 10,
-      scenarios: {
-        conservative: {
-          priceDesc: '¥35/tCO2e (CCER底部保底价)',
-          annualSink: 165.0,
-          years: 30,
-          totalSink: 4950.0,
-          totalValueWan: 173.25,
-          irr: 6.8,
-          npvWan: 38.2,
-          paybackYears: 15.6,
-        },
-        baseline: {
-          priceDesc: '¥52.5/tCO2e (现货基准均价)',
-          annualSink: 198.5,
-          years: 30,
-          totalSink: 5955.0,
-          totalValueWan: 312.64,
-          irr: 11.4,
-          npvWan: 124.6,
-          paybackYears: 10.0,
-        },
-        optimistic: {
-          priceDesc: '¥85/tCO2e (碳金融创新溢价)',
-          annualSink: 235.0,
-          years: 30,
-          totalSink: 7050.0,
-          totalValueWan: 599.25,
-          irr: 15.6,
-          npvWan: 218.4,
-          paybackYears: 7.6,
-        },
-      },
-    },
-  },
-  {
-    id: 'p3',
-    name: '宣城市敬亭山中幼林抚育碳汇增量提升项目',
-    district: '宣城市',
-    enterprise: '宣城市敬亭山国家森林经营开发公司',
-    projectType: 'VCS/CCER双认证森林经营碳汇项目',
-    treeSpecies: '杉木人工林、湿地松、毛竹立体经营林',
-    areaMu: 9600,
-    dimensions: {
-      authenticity: { score: 88, grade: 'A-' },
-      additionality: { score: 82, grade: 'B+' },
-      permanence: { score: 79, grade: 'B+' },
-      consistency: { score: 87, grade: 'A-' },
-      completeness: { score: 84, grade: 'B+' },
-    },
-    valueMetrics: {
-      totalCarbonStock: 96.2,
-      currentValueWan: 568.3,
-      annualValueWan: 68.5,
-      carbonPrice: 48.0,
-      irr: 8.5,
-      npvWan: 62.4,
-      paybackYears: 13,
-      scenarios: {
-        conservative: {
-          priceDesc: '¥28/tCO2e (CCER底部保底价)',
-          annualSink: 95.0,
-          years: 30,
-          totalSink: 2850.0,
-          totalValueWan: 79.8,
-          irr: 5.2,
-          npvWan: 18.5,
-          paybackYears: 18.4,
-        },
-        baseline: {
-          priceDesc: '¥48/tCO2e (现货基准均价)',
-          annualSink: 118.0,
-          years: 30,
-          totalSink: 3540.0,
-          totalValueWan: 169.92,
-          irr: 8.5,
-          npvWan: 62.4,
-          paybackYears: 13.0,
-        },
-        optimistic: {
-          priceDesc: '¥75/tCO2e (区域碳普惠溢价)',
-          annualSink: 142.0,
-          years: 30,
-          totalSink: 4260.0,
-          totalValueWan: 319.5,
-          irr: 12.2,
-          npvWan: 118.0,
-          paybackYears: 9.8,
-        },
-      },
-    },
-  },
-  {
-    id: 'p4',
-    name: '合肥市环巢湖湿地与水源涵养林碳汇工程',
-    district: '合肥市',
-    enterprise: '庐江县汤池林场林业碳汇合作社',
-    projectType: '湿地与防护林综合碳汇提升项目',
-    treeSpecies: '池杉、水杉、枫杨、芦苇湿地复合植被',
-    areaMu: 8500,
-    dimensions: {
-      authenticity: { score: 91, grade: 'A' },
-      additionality: { score: 88, grade: 'A-' },
-      permanence: { score: 85, grade: 'A-' },
-      consistency: { score: 92, grade: 'A+' },
-      completeness: { score: 89, grade: 'A' },
-    },
-    valueMetrics: {
-      totalCarbonStock: 110.8,
-      currentValueWan: 685.2,
-      annualValueWan: 79.6,
-      carbonPrice: 51.0,
-      irr: 9.8,
-      npvWan: 78.5,
-      paybackYears: 11,
-      scenarios: {
-        conservative: {
-          priceDesc: '¥32/tCO2e (CCER底部保底价)',
-          annualSink: 108.0,
-          years: 30,
-          totalSink: 3240.0,
-          totalValueWan: 103.68,
-          irr: 6.0,
-          npvWan: 26.2,
-          paybackYears: 16.8,
-        },
-        baseline: {
-          priceDesc: '¥51/tCO2e (现货基准均价)',
-          annualSink: 135.0,
-          years: 30,
-          totalSink: 4050.0,
-          totalValueWan: 206.55,
-          irr: 9.8,
-          npvWan: 78.5,
-          paybackYears: 11.0,
-        },
-        optimistic: {
-          priceDesc: '¥82/tCO2e (生态补偿政策溢价)',
-          annualSink: 162.0,
-          years: 30,
-          totalSink: 4860.0,
-          totalValueWan: 398.52,
-          irr: 14.2,
-          npvWan: 148.6,
-          paybackYears: 8.0,
-        },
-      },
-    },
-  },
-];
 
 // 碳价趋势预测数据点与 Y 轴刻度见 src/data/carbonAssessmentData.ts（最大值与 6 档刻度由三条预测序列计算得出，不再写死 100/20）
 
@@ -310,7 +45,7 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
   const [selectedProjectId, setSelectedProjectId] = useState<string>('p1');
 
   // Currently loaded project
-  const currentProject = PRESET_PROJECTS.find((p) => p.id === selectedProjectId) || PRESET_PROJECTS[0];
+  const currentProject = PRESET_ASSESSMENT_PROJECTS.find((p) => p.id === selectedProjectId) || PRESET_ASSESSMENT_PROJECTS[0];
 
   // 综合得分与质量等级由五个维度得分计算得出（与原硬编码展示值一致：87/91/84/89）
   const overallScore = calcOverallQualityScore(currentProject.dimensions);
@@ -353,7 +88,7 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
 
   const handleDistrictChange = (dist: string) => {
     setSelectedDistrict(dist);
-    const matched = PRESET_PROJECTS.find((p) => p.district === dist);
+    const matched = PRESET_ASSESSMENT_PROJECTS.find((p) => p.district === dist);
     if (matched) {
       setSelectedEnterprise(matched.enterprise);
       setSelectedProjectId(matched.id);
@@ -362,7 +97,7 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
 
   const handleProjectChange = (projId: string) => {
     setSelectedProjectId(projId);
-    const proj = PRESET_PROJECTS.find((p) => p.id === projId);
+    const proj = PRESET_ASSESSMENT_PROJECTS.find((p) => p.id === projId);
     if (proj) {
       setSelectedDistrict(proj.district);
       setSelectedEnterprise(proj.enterprise);
@@ -467,14 +202,11 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                   onChange={(e) => handleDistrictChange(e.target.value)}
                   className="w-full px-3 py-2 bg-[#101a36] border border-[#1d2d57] text-slate-100 rounded-lg focus:outline-none focus:border-[#00c88c] cursor-pointer"
                 >
-                  <option value="黄山市">黄山市</option>
-                  <option value="六安市">六安市</option>
-                  <option value="宣城市">宣城市</option>
-                  <option value="合肥市">合肥市</option>
-                  <option value="安庆市">安庆市</option>
-                  <option value="池州市">池州市</option>
-                  <option value="滁州市">滁州市</option>
-                  <option value="蚌埠市">蚌埠市</option>
+                  {ASSESSMENT_DISTRICT_OPTIONS.map((district) => (
+                    <option key={district} value={district}>
+                      {district}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -489,11 +221,11 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                   onChange={(e) => setSelectedEnterprise(e.target.value)}
                   className="w-full px-3 py-2 bg-[#101a36] border border-[#1d2d57] text-slate-100 rounded-lg focus:outline-none focus:border-[#00c88c] cursor-pointer"
                 >
-                  <option value="黄山生态林业发展集团有限公司">黄山生态林业发展集团有限公司</option>
-                  <option value="安徽省金寨林业生态开发总公司">安徽省金寨林业生态开发总公司</option>
-                  <option value="宣城市敬亭山国家森林经营开发公司">宣城市敬亭山国家森林经营开发公司</option>
-                  <option value="庐江县汤池林场林业碳汇合作社">庐江县汤池林场林业碳汇合作社</option>
-                  <option value="岳西县大别山翠兰林业专业合作社">岳西县大别山翠兰林业专业合作社</option>
+                  {ASSESSMENT_ENTERPRISE_OPTIONS.map((enterprise) => (
+                    <option key={enterprise} value={enterprise}>
+                      {enterprise}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -509,7 +241,7 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                   onChange={(e) => handleProjectChange(e.target.value)}
                   className="w-full px-3 py-2 bg-[#101a36] border border-[#1d2d57] text-slate-100 rounded-lg focus:outline-none focus:border-[#00c88c] cursor-pointer"
                 >
-                  {PRESET_PROJECTS.map((p) => (
+                  {PRESET_ASSESSMENT_PROJECTS.map((p) => (
                     <option key={p.id} value={p.id}>
                       {p.name}
                     </option>
@@ -730,7 +462,7 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                     <div className="space-y-1.5 font-mono text-slate-300">
                       <div>碳价: {currentProject.valueMetrics.scenarios.conservative.priceDesc}</div>
                       <div>
-                        碳汇量: {currentProject.valueMetrics.scenarios.conservative.annualSink} tCO2e x {currentProject.valueMetrics.scenarios.conservative.years}年 = {currentProject.valueMetrics.scenarios.conservative.totalSink.toLocaleString()} tCO2e
+                        碳汇量: {currentProject.valueMetrics.scenarios.conservative.annualSink} tCO2e x {currentProject.valueMetrics.scenarios.conservative.years}年 = {scenarioTotalSink(currentProject.valueMetrics.scenarios.conservative).toLocaleString()} tCO2e
                       </div>
                     </div>
                     <div className="space-y-1.5 font-mono text-slate-300 md:text-right">
@@ -757,7 +489,7 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                     <div className="space-y-1.5 font-mono text-slate-300">
                       <div>碳价: {currentProject.valueMetrics.scenarios.baseline.priceDesc}</div>
                       <div>
-                        碳汇量: {currentProject.valueMetrics.scenarios.baseline.annualSink} tCO2e x {currentProject.valueMetrics.scenarios.baseline.years}年 = {currentProject.valueMetrics.scenarios.baseline.totalSink.toLocaleString()} tCO2e
+                        碳汇量: {currentProject.valueMetrics.scenarios.baseline.annualSink} tCO2e x {currentProject.valueMetrics.scenarios.baseline.years}年 = {scenarioTotalSink(currentProject.valueMetrics.scenarios.baseline).toLocaleString()} tCO2e
                       </div>
                     </div>
                     <div className="space-y-1.5 font-mono text-slate-300 md:text-right">
@@ -784,7 +516,7 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                     <div className="space-y-1.5 font-mono text-slate-300">
                       <div>碳价: {currentProject.valueMetrics.scenarios.optimistic.priceDesc}</div>
                       <div>
-                        碳汇量: {currentProject.valueMetrics.scenarios.optimistic.annualSink} tCO2e x {currentProject.valueMetrics.scenarios.optimistic.years}年 = {currentProject.valueMetrics.scenarios.optimistic.totalSink.toLocaleString()} tCO2e
+                        碳汇量: {currentProject.valueMetrics.scenarios.optimistic.annualSink} tCO2e x {currentProject.valueMetrics.scenarios.optimistic.years}年 = {scenarioTotalSink(currentProject.valueMetrics.scenarios.optimistic).toLocaleString()} tCO2e
                       </div>
                     </div>
                     <div className="space-y-1.5 font-mono text-slate-300 md:text-right">

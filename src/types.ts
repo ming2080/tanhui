@@ -115,6 +115,43 @@ export type QualityDimensionKey =
 /** 碳汇质量评估五个核心维度的得分 */
 export type QualityDimensions = Record<QualityDimensionKey, QualityDimensionScore>;
 
+/** 碳汇评估页：单情景测算明细（总碳汇量由年均碳汇量与年限推导，不再随记录写死） */
+export interface AssessmentScenarioDetail {
+  priceDesc: string; // 碳价说明
+  annualSink: number; // 年均碳汇量 (tCO2e)
+  years: number; // 测算年限 (年)
+  totalValueWan: number; // 总价值 (万元)
+  irr: number; // IRR (%)
+  npvWan: number; // NPV (万元)
+  paybackYears: number; // 投资回收期 (年)
+}
+
+/** 碳汇评估页：预置评估项目（质量五维得分与价值指标，综合得分/等级由维度推导） */
+export interface AssessmentProjectOption {
+  id: string;
+  name: string;
+  district: string;
+  enterprise: string;
+  projectType: string;
+  treeSpecies: string;
+  areaMu: number; // 林业面积 (亩)
+  dimensions: QualityDimensions;
+  valueMetrics: {
+    totalCarbonStock: number; // 碳汇总量 (tCO₂e)
+    currentValueWan: number; // 当前价值 (万元)
+    annualValueWan: number; // 年均价值 (万元/年)
+    carbonPrice: number; // 碳价 (元/tCO₂e)
+    irr: number; // IRR (%)
+    npvWan: number; // NPV (万元)
+    paybackYears: number; // 投资回收期 (年)
+    scenarios: {
+      conservative: AssessmentScenarioDetail;
+      baseline: AssessmentScenarioDetail;
+      optimistic: AssessmentScenarioDetail;
+    };
+  };
+}
+
 /** 生态系统碳储量层级构成：单层碳储量（动态监测页“碳储量分布图”） */
 export interface EcosystemCarbonStockLayer {
   id: string; // 层级标识（如 arbor / bamboo / shrub）
