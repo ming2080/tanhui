@@ -86,11 +86,16 @@ export interface ChartAxisScale {
   ticks: number[]; // 刻度值（档数与顺序由各图表决定）
 }
 
+export type CarbonPriceType = '市场价' | '指导价' | '挂牌价' | '协议价';
+export type CarbonMarketSource = '全国碳市场' | '北京绿交所' | '广东碳汇市场' | 'CCER' | '海峡股权交易中心' | '四川碳交所' | '重庆碳交所';
+export type ForestType = '乔木林' | '杉木林' | '阔叶林' | '针阔混交林';
+export type SinkCertStatus = '待审定' | '已核证' | '已签发';
+
 export interface CarbonPriceRecord {
   id: string;
   priceNo: string;
-  priceType: '市场价' | '指导价' | '挂牌价' | '协议价';
-  marketSource: '全国碳市场' | '北京绿交所' | '广东碳汇市场' | 'CCER' | '海峡股权交易中心' | '四川碳交所' | '重庆碳交所';
+  priceType: CarbonPriceType;
+  marketSource: CarbonMarketSource;
   unitPrice: number; // 元/tCO2e
   priceDate: string;
   dataSource: '交易所API' | '人工录入' | '国家监测网';

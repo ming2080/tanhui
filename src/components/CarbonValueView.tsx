@@ -33,7 +33,14 @@ import {
 } from 'lucide-react';
 
 import { calcEcosystemCarbonStock, ECOSYSTEM_CARBON_STOCK_LAYERS, resolveDefaultCarbonPrice } from '../data/carbonData';
-import type { CarbonPriceRecord } from '../types';
+import {
+  deriveFilterOptions,
+  FOREST_TYPE_ORDER,
+  MARKET_SOURCE_ORDER,
+  PRICE_TYPE_ORDER,
+  SINK_CERT_STATUS_ORDER,
+} from '../data/carbonValueData';
+import type { CarbonPriceRecord, ForestType, SinkCertStatus } from '../types';
 
 const INITIAL_PRICE_RECORDS: CarbonPriceRecord[] = [
   {
@@ -174,7 +181,7 @@ const INITIAL_PRICE_RECORDS: CarbonPriceRecord[] = [
 export interface CarbonStorageRecord {
   id: string;
   compartmentNo: string;
-  forestType: '乔木林' | '杉木林' | '阔叶林' | '针阔混交林';
+  forestType: ForestType;
   area: number; // hm²
   growingStock: number; // m³/hm²
   aboveGroundCarbon: number; // tCO2e
@@ -207,7 +214,7 @@ export interface SinkMeterRecord {
   projectCarbon: number; // tCO₂e
   carbonChange: number; // tCO₂e
   netSink: number; // tCO₂e
-  certStatus: '待审定' | '已核证' | '已签发';
+  certStatus: SinkCertStatus;
   issueDate: string;
 }
 
@@ -313,6 +320,24 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
     const start = (sinkPage - 1) * sinkPageSize;
     return filteredSinkRecords.slice(start, start + sinkPageSize);
   }, [filteredSinkRecords, sinkPage, sinkPageSize]);
+
+  // 筛选下拉选项由当前记录推导：只展示实际出现的价格类型 / 市场来源 / 林种 / 核证状态，新增记录后自动出现
+  const priceTypeOptions = useMemo(
+    () => deriveFilterOptions(records.map((r) => r.priceType), PRICE_TYPE_ORDER, filterPriceType),
+    [records, filterPriceType],
+  );
+  const marketSourceOptions = useMemo(
+    () => deriveFilterOptions(records.map((r) => r.marketSource), MARKET_SOURCE_ORDER, filterMarketSource),
+    [records, filterMarketSource],
+  );
+  const forestTypeOptions = useMemo(
+    () => deriveFilterOptions(storageRecords.map((r) => r.forestType), FOREST_TYPE_ORDER, filterForestType),
+    [storageRecords, filterForestType],
+  );
+  const certStatusOptions = useMemo(
+    () => deriveFilterOptions(sinkRecords.map((r) => r.certStatus), SINK_CERT_STATUS_ORDER, filterCertStatus),
+    [sinkRecords, filterCertStatus],
+  );
 
   // Modals
   const [isManualModalOpen, setIsManualModalOpen] = useState(false);
@@ -663,10 +688,9 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
                     className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
                   >
                     <option value="all">请选择全部价格类型</option>
-                    <option value="市场价">市场价</option>
-                    <option value="指导价">指导价</option>
-                    <option value="挂牌价">挂牌价</option>
-                    <option value="协议价">协议价</option>
+                    {priceTypeOptions.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -682,12 +706,9 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
                     className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-100 focus:outline-none focus:border-emerald-500"
                   >
                     <option value="all">请选择全部碳市场来源</option>
-                    <option value="全国碳市场">全国碳市场</option>
-                    <option value="北京绿交所">北京绿交所</option>
-                    <option value="广东碳汇市场">广东碳汇市场</option>
-                    <option value="CCER">CCER</option>
-                    <option value="海峡股权交易中心">海峡股权交易中心</option>
-                    <option value="四川碳交所">四川碳交所</option>
+                    {marketSourceOptions.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -1037,10 +1058,9 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
                     className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-100 focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer"
                   >
                     <option value="all">请选择</option>
-                    <option value="乔木林">乔木林</option>
-                    <option value="杉木林">杉木林</option>
-                    <option value="阔叶林">阔叶林</option>
-                    <option value="针阔混交林">针阔混交林</option>
+                    {forestTypeOptions.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
                   </select>
                 </div>
 
@@ -1401,9 +1421,9 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
                     className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-100 focus:outline-none focus:border-emerald-500 transition-colors cursor-pointer"
                   >
                     <option value="all">请选择</option>
-                    <option value="待审定">待审定</option>
-                    <option value="已核证">已核证</option>
-                    <option value="已签发">已签发</option>
+                    {certStatusOptions.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
                   </select>
                 </div>
 
