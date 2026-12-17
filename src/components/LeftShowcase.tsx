@@ -1,5 +1,13 @@
 import React from 'react';
 import { TreePine, Activity, Radio, Cpu, Layers } from 'lucide-react';
+import { LOGIN_CONFIG } from '../data/loginConfig';
+import { LoginShowcaseFeature } from '../types';
+
+const FEATURE_ICONS: Record<LoginShowcaseFeature['icon'], typeof Activity> = {
+  activity: Activity,
+  layers: Layers,
+  cpu: Cpu,
+};
 
 export const LeftShowcase: React.FC = () => {
   return (
@@ -34,11 +42,11 @@ export const LeftShowcase: React.FC = () => {
       <div className="relative z-10 flex items-center justify-between">
         <div className="flex items-center gap-2 bg-emerald-950/85 backdrop-blur-md border border-emerald-500/40 px-3 py-1.5 rounded-xl shadow-lg">
           <TreePine className="w-4 h-4 text-emerald-400" />
-          <span className="text-xs font-bold text-white tracking-wide">国家碳汇大数据平台</span>
+          <span className="text-xs font-bold text-white tracking-wide">{LOGIN_CONFIG.platformName}</span>
         </div>
         <div className="flex items-center gap-1.5 text-[10px] font-mono text-emerald-300 bg-black/60 backdrop-blur-md px-2.5 py-1 rounded-lg border border-emerald-800/60">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-          <span>通量基准线在线</span>
+          <span>{LOGIN_CONFIG.onlineBadge}</span>
         </div>
       </div>
 
@@ -46,30 +54,30 @@ export const LeftShowcase: React.FC = () => {
       <div className="relative z-10 my-auto py-6">
         <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-md bg-emerald-950/60 border border-emerald-800/50 text-[10px] font-mono text-emerald-400 uppercase tracking-widest mb-3">
           <Radio className="w-3 h-3 text-emerald-400 animate-pulse" />
-          <span>MRV Remote Sensing Cloud Engine</span>
+          <span>{LOGIN_CONFIG.engineBadge}</span>
         </div>
 
         <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight drop-shadow-md">
-          碳汇管理智能系统
+          {LOGIN_CONFIG.systemTitle}
         </h1>
         <p className="text-xs sm:text-sm text-slate-300 mt-2.5 leading-relaxed max-w-md font-light">
-          融合高分辨率多源遥感、样地实测通量反演与 MRV 核算方法学，构筑可溯源、高精度的国家级碳资产全生命周期数字底座。
+          {LOGIN_CONFIG.systemDescription}
         </p>
 
         {/* 关键特性轻量胶囊 */}
         <div className="flex flex-wrap gap-2 mt-4 text-[11px] text-slate-300">
-          <div className="flex items-center gap-1 bg-black/40 border border-emerald-900/60 px-2.5 py-1 rounded-lg">
-            <Activity className="w-3.5 h-3.5 text-emerald-400" />
-            <span>通量动态反演</span>
-          </div>
-          <div className="flex items-center gap-1 bg-black/40 border border-emerald-900/60 px-2.5 py-1 rounded-lg">
-            <Layers className="w-3.5 h-3.5 text-cyan-400" />
-            <span>遥感一张图底图</span>
-          </div>
-          <div className="flex items-center gap-1 bg-black/40 border border-emerald-900/60 px-2.5 py-1 rounded-lg">
-            <Cpu className="w-3.5 h-3.5 text-amber-400" />
-            <span>自动价值核算</span>
-          </div>
+          {LOGIN_CONFIG.showcaseFeatures.map((feature) => {
+            const FeatureIcon = FEATURE_ICONS[feature.icon];
+            return (
+              <div
+                key={feature.label}
+                className="flex items-center gap-1 bg-black/40 border border-emerald-900/60 px-2.5 py-1 rounded-lg"
+              >
+                <FeatureIcon className={`w-3.5 h-3.5 ${feature.iconClass}`} />
+                <span>{feature.label}</span>
+              </div>
+            );
+          })}
         </div>
       </div>
 

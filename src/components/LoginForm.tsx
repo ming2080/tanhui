@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { UserRole } from '../types';
 import { DEMO_ACCOUNTS } from '../data/carbonData';
+import { LOGIN_CONFIG } from '../data/loginConfig';
 import {
   User,
   Lock,
@@ -29,18 +30,18 @@ export const LoginForm: React.FC<LoginFormProps> = ({
   onLoginSuccess,
   onOpenForgotPassword,
 }) => {
-  // Purely account & password login with 'admin' default
-  const [username, setUsername] = useState('admin');
-  const [password, setPassword] = useState('admin');
+  // Purely account & password login; default account from login config
+  const [username, setUsername] = useState(LOGIN_CONFIG.defaultUsername);
+  const [password, setPassword] = useState(LOGIN_CONFIG.defaultPassword);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [isAuthenticating, setIsAuthenticating] = useState(false);
 
-  // Quick fill admin account
+  // Quick fill default account
   const handleQuickFill = () => {
-    setUsername('admin');
-    setPassword('admin');
+    setUsername(LOGIN_CONFIG.defaultUsername);
+    setPassword(LOGIN_CONFIG.defaultPassword);
     setErrorMessage('');
   };
 
@@ -70,11 +71,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
 
       onLoginSuccess({
         username: matched ? matched.username : trimmedUser,
-        role: matched ? matched.role : 'admin',
-        roleName: matched ? matched.roleName : '超级管理员',
-        department: matched ? matched.department : '国家碳汇管理智能运营中心',
+        role: matched ? matched.role : LOGIN_CONFIG.fallbackRole,
+        roleName: matched ? matched.roleName : LOGIN_CONFIG.fallbackRoleName,
+        department: matched ? matched.department : LOGIN_CONFIG.fallbackDepartment,
       });
-    }, 300);
+    }, LOGIN_CONFIG.authDelayMs);
   };
 
   return (
@@ -83,11 +84,11 @@ export const LoginForm: React.FC<LoginFormProps> = ({
         <div className="mb-5">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-950/80 border border-emerald-800/60 text-emerald-300 text-[11px] font-mono mb-2">
             <span className="w-1.5 h-1.5 rounded-full bg-[#00c88c]" />
-            <span>安全认证通道</span>
+            <span>{LOGIN_CONFIG.channelBadge}</span>
           </div>
-          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">欢迎登录</h2>
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">{LOGIN_CONFIG.title}</h2>
           <p className="text-xs text-slate-400 mt-1">
-            请输入账号与密码登录碳汇管理智能系统
+            {LOGIN_CONFIG.subtitle}
           </p>
 
         </div>
@@ -104,7 +105,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           {/* Username input */}
           <div>
             <label className="block text-xs font-medium text-slate-300 mb-1.5">
-              用户账号
+              {LOGIN_CONFIG.usernameLabel}
             </label>
             <div className="relative">
               <User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-emerald-400/80" />
@@ -113,7 +114,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                placeholder="请输入登录账号 (如: admin)"
+                placeholder={`请输入登录账号 (如: ${LOGIN_CONFIG.defaultUsername})`}
                 className="w-full pl-10 pr-3.5 py-2.5 bg-[#060c1d] border border-[#18284c] focus:border-[#00c88c] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden transition-colors font-mono"
               />
             </div>
@@ -123,7 +124,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-medium text-slate-300">
-                登录密码
+                {LOGIN_CONFIG.passwordLabel}
               </label>
               {onOpenForgotPassword && (
                 <button
@@ -131,7 +132,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                   onClick={onOpenForgotPassword}
                   className="text-[11px] text-emerald-400 hover:text-emerald-300 transition-colors cursor-pointer"
                 >
-                  忘记密码？
+                  {LOGIN_CONFIG.forgotPasswordLabel}
                 </button>
               )}
             </div>
@@ -142,7 +143,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                placeholder="请输入登录密码 (如: admin)"
+                placeholder={`请输入登录密码 (如: ${LOGIN_CONFIG.defaultPassword})`}
                 className="w-full pl-10 pr-10 py-2.5 bg-[#060c1d] border border-[#18284c] focus:border-[#00c88c] rounded-xl text-xs text-white placeholder-slate-500 focus:outline-hidden transition-colors font-mono"
               />
               <button
@@ -164,7 +165,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
                 onChange={(e) => setRememberMe(e.target.checked)}
                 className="w-3.5 h-3.5 rounded bg-[#060c1d] border-[#18284c] text-emerald-500 accent-[#00c88c] cursor-pointer"
               />
-              <span>记住登录账号</span>
+              <span>{LOGIN_CONFIG.rememberLabel}</span>
             </label>
 
             <button
@@ -173,7 +174,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
               className="text-[11px] text-emerald-400/90 hover:text-emerald-300 flex items-center gap-1 transition-colors cursor-pointer"
             >
               <Sparkles className="w-3 h-3 text-emerald-400" />
-              <span>一键重置为 admin</span>
+              <span>一键重置为 {LOGIN_CONFIG.defaultUsername}</span>
             </button>
           </div>
 
@@ -184,10 +185,10 @@ export const LoginForm: React.FC<LoginFormProps> = ({
             className="w-full py-2.5 px-4 bg-[#00c88c] hover:bg-emerald-400 text-slate-950 rounded-xl text-xs font-bold tracking-wider transition-all shadow-lg shadow-emerald-950/50 flex items-center justify-center gap-2 mt-5 cursor-pointer active:scale-98"
           >
             {isAuthenticating ? (
-              <span>正在验证登录...</span>
+              <span>{LOGIN_CONFIG.submittingLabel}</span>
             ) : (
               <>
-                <span>登 录 系 统</span>
+                <span>{LOGIN_CONFIG.submitLabel}</span>
                 <ArrowRight className="w-4 h-4" />
               </>
             )}
@@ -198,7 +199,7 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       {/* Security badge at bottom */}
       <div className="pt-5 border-t border-[#18284c]/60 flex items-center justify-center gap-2 text-[11px] text-slate-500">
         <ShieldCheck className="w-3.5 h-3.5 text-emerald-500/80" />
-        <span>等保三级安全认证 · 国密加密通道</span>
+        <span>{LOGIN_CONFIG.securityNote}</span>
       </div>
     </div>
   );

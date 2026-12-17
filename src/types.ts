@@ -386,3 +386,36 @@ export interface PortalSummary {
   featureCount: number; // 功能项总数
   categoryCount: number; // 分类总数
 }
+
+/** 登录页展示特性胶囊：图标键由组件映射到 lucide 图标 */
+export interface LoginShowcaseFeature {
+  icon: 'activity' | 'layers' | 'cpu';
+  label: string;
+  iconClass: string; // 图标颜色类
+}
+
+/** 登录页配置：文案、默认账号与兜底身份均由数据模块统一维护 */
+export interface LoginConfig {
+  channelBadge: string; // 安全认证通道徽章
+  title: string; // 登录卡标题
+  subtitle: string; // 登录卡副标题
+  usernameLabel: string;
+  passwordLabel: string;
+  forgotPasswordLabel: string;
+  rememberLabel: string;
+  submitLabel: string;
+  submittingLabel: string;
+  securityNote: string; // 卡片底部安全说明
+  defaultUsername: string; // 默认填充账号，占位提示与一键重置文案由此推导
+  defaultPassword: string;
+  fallbackRole: UserRole; // 未匹配演示账号时的兜底角色
+  fallbackRoleName: string;
+  fallbackDepartment: string;
+  authDelayMs: number; // 模拟验证耗时（毫秒）
+  platformName: string; // 左侧展示区平台名
+  onlineBadge: string; // 左侧展示区在线徽章
+  engineBadge: string; // 左侧展示区引擎徽章
+  systemTitle: string; // 左侧展示区系统标题
+  systemDescription: string; // 左侧展示区系统简介
+  showcaseFeatures: LoginShowcaseFeature[];
+}
