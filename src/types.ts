@@ -456,3 +456,16 @@ export interface ProjectDevFilterOption {
   label: string;
   count: number;
 }
+
+/** 系统设置分页汇总：总条数、总页数与当前页区间均由筛选后记录数推导 */
+export interface SettingsPaginationSummary {
+  total: number; // 当前筛选后的总条数（树形页签为根节点数）
+  pageSize: number; // 每页条数
+  totalPages: number; // 总页数（至少 1 页）
+  currentPage: number; // 钳制在 [1, totalPages] 内的当前页
+  startIndex: number; // 当前页起始下标（0 基，序号偏移）
+  endIndex: number; // 当前页结束下标（不含）
+}
+
+/** 系统设置页码按钮：具体页码或省略号占位 */
+export type SettingsPageNumber = number | 'ellipsis';

@@ -32,6 +32,8 @@ import {
   Lock,
   CreditCard,
 } from 'lucide-react';
+import { SettingsPagination } from './SettingsPagination';
+import { paginateSettingsList } from '../data/settingsPagination';
 
 interface MenuItem {
   id: string;
@@ -619,6 +621,9 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
     return filterTree(menuList);
   }, [menuList, menuSearchKeyword, menuStatusFilter]);
 
+  // 菜单按根节点分页，与分页栏总条数口径一致
+  const pagedMenuList = paginateSettingsList(filteredMenuList, menuPage, menuPageSize);
+
   // Render Icon helper
   const renderIconBadge = (iconName?: string) => {
     switch (iconName) {
@@ -993,6 +998,8 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
       return matchesKw && matchesStatus;
     });
   }, [roleList, roleSearchKeyword, roleStatusFilter]);
+
+  const pagedRoleList = paginateSettingsList(filteredRoleList, rolePage, rolePageSize);
 
   // =========================================================================
   // 3. 部门管理数据与状态 (Department Management) - 严格遵循截图 image_ea23238a.png
@@ -1416,6 +1423,9 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
 
     return filterTree(deptList);
   }, [deptList, deptSearchKeyword, deptStatusFilter]);
+
+  // 部门按根节点分页，与分页栏总条数口径一致
+  const pagedDeptList = paginateSettingsList(filteredDeptList, deptPage, deptPageSize);
 
   // =========================================================================
   // 4. 用户管理数据与状态 (User Management) - 严格遵循截图 image_64311cdb.png
@@ -1843,6 +1853,8 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
     });
   }, [userList, selectedDeptTreeItem, userSearchKeyword, userStatusFilter]);
 
+  const pagedUserList = paginateSettingsList(filteredUserList, userPage, userPageSize);
+
   return (
     <div className="min-h-screen bg-[#040e09] text-slate-100 flex flex-col font-sans select-none animate-in fade-in">
       {/* Toast 提示框 */}
@@ -2115,7 +2127,7 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                         </td>
                       </tr>
                     ) : (
-                      filteredMenuList.map((item) => {
+                      pagedMenuList.items.map((item) => {
                         const hasChildren = Boolean(item.children && item.children.length > 0);
                         const isExpanded = expandedNodeIds.has(item.id);
                         const isSelected = selectedMenuIds.has(item.id);
@@ -2353,122 +2365,16 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                 </table>
               </div>
 
-              {/* 表格底部综合分页控件 (严格匹配截图布局: 共2000条数据 每页[10]条 < 1 2 3 4 5 ... 20 > 跳转 [] 页) */}
-              <div className="mt-4 pt-3 border-t border-[#18284c] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 font-sans">
-                {/* 左侧条数统计与单页容量切换 */}
-                <div className="flex items-center gap-2">
-                  <span>共 <strong className="text-emerald-400 font-mono font-bold">2000</strong> 条数据</span>
-                  <span className="flex items-center gap-1 text-slate-400">
-                    每页
-                    <select
-                      aria-label="每页显示条数"
-                      value={menuPageSize}
-                      onChange={(e) => {
-                        setMenuPageSize(Number(e.target.value));
-                        setMenuPage(1);
-                      }}
-                      className="bg-[#060c1d] border border-[#18284c] rounded px-1.5 py-0.5 text-slate-200 font-mono text-xs outline-hidden cursor-pointer"
-                    >
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value={50}>50</option>
-                      <option value={100}>100</option>
-                    </select>
-                    条
-                  </span>
-                </div>
-
-                {/* 右侧数字分页与跳转按钮组 */}
-                <div className="flex items-center gap-1.5">
-                  {/* 上一页 */}
-                  <button
-                    type="button"
-                    onClick={() => setMenuPage((p) => Math.max(1, p - 1))}
-                    disabled={menuPage === 1}
-                    className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] hover:bg-[#0c1833] disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                    title="上一页"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* 页码按钮组: 1, 2, 3, 4, 5 ... 20 */}
-                  {[1, 2, 3, 4, 5].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => setMenuPage(num)}
-                      className={`w-7 h-7 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                        menuPage === num
-                          ? 'bg-[#00c88c] text-slate-950 font-bold shadow-xs'
-                          : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:bg-[#0c1833] hover:border-emerald-600'
-                      }`}
-                    >
-                      {num}
-                    </button>
-                  ))}
-
-                  <span className="px-1 text-slate-500 font-mono">...</span>
-
-                  {/* 尾页 20 */}
-                  <button
-                    type="button"
-                    onClick={() => setMenuPage(20)}
-                    className={`w-7 h-7 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                      menuPage === 20
-                        ? 'bg-[#00c88c] text-slate-950 font-bold shadow-xs'
-                        : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:bg-[#0c1833] hover:border-emerald-600'
-                    }`}
-                  >
-                    20
-                  </button>
-
-                  {/* 下一页 */}
-                  <button
-                    type="button"
-                    onClick={() => setMenuPage((p) => Math.min(20, p + 1))}
-                    disabled={menuPage === 20}
-                    className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] hover:bg-[#0c1833] disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                    title="下一页"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* 跳转输入 */}
-                  <div className="flex items-center gap-1.5 ml-2">
-                    <span>跳转</span>
-                    <input
-                      type="text"
-                      value={menuJumpPage}
-                      onChange={(e) => setMenuJumpPage(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          const p = parseInt(menuJumpPage, 10);
-                          if (!isNaN(p) && p >= 1 && p <= 20) {
-                            setMenuPage(p);
-                            setMenuJumpPage('');
-                          }
-                        }
-                      }}
-                      placeholder={String(menuPage)}
-                      className="w-10 h-7 bg-[#060c1d] border border-[#18284c] rounded text-center text-slate-200 font-mono text-xs outline-hidden focus:border-[#00c88c]"
-                    />
-                    <span>页</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const p = parseInt(menuJumpPage, 10);
-                        if (!isNaN(p) && p >= 1 && p <= 20) {
-                          setMenuPage(p);
-                          setMenuJumpPage('');
-                        }
-                      }}
-                      className="px-2 h-7 bg-[#060c1d] hover:bg-[#0c1833] border border-[#18284c] text-slate-300 rounded text-xs transition-colors cursor-pointer"
-                    >
-                      确定
-                    </button>
-                  </div>
-                </div>
-              </div>
+              {/* 分页栏：总条数与总页数由当前筛选结果推导 */}
+              <SettingsPagination
+                total={filteredMenuList.length}
+                page={menuPage}
+                pageSize={menuPageSize}
+                jumpPage={menuJumpPage}
+                onPageChange={setMenuPage}
+                onPageSizeChange={setMenuPageSize}
+                onJumpPageChange={setMenuJumpPage}
+              />
             </div>
           </div>
         )}
@@ -2635,7 +2541,7 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                         </td>
                       </tr>
                     ) : (
-                      filteredRoleList.map((role, idx) => {
+                      pagedRoleList.items.map((role, idx) => {
                         const isSelected = selectedRoleIds.has(role.id);
 
                         return (
@@ -2659,7 +2565,7 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
 
                             {/* 序号 */}
                             <td className="py-3.5 px-3 text-center font-mono text-slate-400">
-                              {idx + 1}
+                              {pagedRoleList.summary.startIndex + idx + 1}
                             </td>
 
                             {/* 角色名称 (匹配截图: 绿色链接文字，点击查看详情档案) */}
@@ -2752,122 +2658,16 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                 </table>
               </div>
 
-              {/* 表格底部综合分页控件 (严格匹配截图布局: 共2000条数据 每页[10]条 < 1 2 3 4 5 ... 20 > 跳转 [] 页) */}
-              <div className="mt-4 pt-3 border-t border-[#18284c] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 font-sans">
-                {/* 左侧条数统计与单页容量切换 */}
-                <div className="flex items-center gap-2">
-                  <span>共 <strong className="text-emerald-400 font-mono font-bold">2000</strong> 条数据</span>
-                  <span className="flex items-center gap-1 text-slate-400">
-                    每页
-                    <select
-                      aria-label="每页显示条数"
-                      value={rolePageSize}
-                      onChange={(e) => {
-                        setRolePageSize(Number(e.target.value));
-                        setRolePage(1);
-                      }}
-                      className="bg-[#060c1d] border border-[#18284c] rounded px-1.5 py-0.5 text-slate-200 font-mono text-xs outline-hidden cursor-pointer"
-                    >
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value={50}>50</option>
-                      <option value={100}>100</option>
-                    </select>
-                    条
-                  </span>
-                </div>
-
-                {/* 右侧数字分页与跳转按钮组 */}
-                <div className="flex items-center gap-1.5">
-                  {/* 上一页 */}
-                  <button
-                    type="button"
-                    onClick={() => setRolePage((p) => Math.max(1, p - 1))}
-                    disabled={rolePage === 1}
-                    className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] hover:bg-[#0c1833] disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                    title="上一页"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* 页码按钮组: 1, 2, 3, 4, 5 ... 20 */}
-                  {[1, 2, 3, 4, 5].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => setRolePage(num)}
-                      className={`w-7 h-7 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                        rolePage === num
-                          ? 'bg-[#00c88c] text-slate-950 font-bold shadow-xs'
-                          : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:bg-[#0c1833] hover:border-emerald-600'
-                      }`}
-                    >
-                      {num}
-                    </button>
-                  ))}
-
-                  <span className="px-1 text-slate-500 font-mono">...</span>
-
-                  {/* 尾页 20 */}
-                  <button
-                    type="button"
-                    onClick={() => setRolePage(20)}
-                    className={`w-7 h-7 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                      rolePage === 20
-                        ? 'bg-[#00c88c] text-slate-950 font-bold shadow-xs'
-                        : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:bg-[#0c1833] hover:border-emerald-600'
-                    }`}
-                  >
-                    20
-                  </button>
-
-                  {/* 下一页 */}
-                  <button
-                    type="button"
-                    onClick={() => setRolePage((p) => Math.min(20, p + 1))}
-                    disabled={rolePage === 20}
-                    className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] hover:bg-[#0c1833] disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                    title="下一页"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* 跳转输入 */}
-                  <div className="flex items-center gap-1.5 ml-2">
-                    <span>跳转</span>
-                    <input
-                      type="text"
-                      value={roleJumpPage}
-                      onChange={(e) => setRoleJumpPage(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          const p = parseInt(roleJumpPage, 10);
-                          if (!isNaN(p) && p >= 1 && p <= 20) {
-                            setRolePage(p);
-                            setRoleJumpPage('');
-                          }
-                        }
-                      }}
-                      placeholder={String(rolePage)}
-                      className="w-10 h-7 bg-[#060c1d] border border-[#18284c] rounded text-center text-slate-200 font-mono text-xs outline-hidden focus:border-[#00c88c]"
-                    />
-                    <span>页</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const p = parseInt(roleJumpPage, 10);
-                        if (!isNaN(p) && p >= 1 && p <= 20) {
-                          setRolePage(p);
-                          setRoleJumpPage('');
-                        }
-                      }}
-                      className="px-2 h-7 bg-[#060c1d] hover:bg-[#0c1833] border border-[#18284c] text-slate-300 rounded text-xs transition-colors cursor-pointer"
-                    >
-                      确定
-                    </button>
-                  </div>
-                </div>
-              </div>
+              {/* 分页栏：总条数与总页数由当前筛选结果推导 */}
+              <SettingsPagination
+                total={filteredRoleList.length}
+                page={rolePage}
+                pageSize={rolePageSize}
+                jumpPage={roleJumpPage}
+                onPageChange={setRolePage}
+                onPageSizeChange={setRolePageSize}
+                onJumpPageChange={setRoleJumpPage}
+              />
             </div>
           </div>
         )}
@@ -3032,7 +2832,7 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                         </td>
                       </tr>
                     ) : (
-                      filteredDeptList.map((root) => {
+                      pagedDeptList.items.map((root) => {
                         const hasLevel2 = Boolean(root.children && root.children.length > 0);
                         const isRootExpanded = deptExpandedNodeIds.has(root.id);
 
@@ -3327,122 +3127,16 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                 </table>
               </div>
 
-              {/* 表格底部综合分页控件 (严格匹配截图布局: 共2000条数据 每页[10]条 < 1 2 3 4 5 ... 20 > 跳转 [] 页) */}
-              <div className="mt-4 pt-3 border-t border-[#18284c] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 font-sans">
-                {/* 左侧条数统计与单页容量切换 */}
-                <div className="flex items-center gap-2">
-                  <span>共 <strong className="text-emerald-400 font-mono font-bold">2000</strong> 条数据</span>
-                  <span className="flex items-center gap-1 text-slate-400">
-                    每页
-                    <select
-                      aria-label="每页显示条数"
-                      value={deptPageSize}
-                      onChange={(e) => {
-                        setDeptPageSize(Number(e.target.value));
-                        setDeptPage(1);
-                      }}
-                      className="bg-[#060c1d] border border-[#18284c] rounded px-1.5 py-0.5 text-slate-200 font-mono text-xs outline-hidden cursor-pointer"
-                    >
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value={50}>50</option>
-                      <option value={100}>100</option>
-                    </select>
-                    条
-                  </span>
-                </div>
-
-                {/* 右侧数字分页与跳转按钮组 */}
-                <div className="flex items-center gap-1.5">
-                  {/* 上一页 */}
-                  <button
-                    type="button"
-                    onClick={() => setDeptPage((p) => Math.max(1, p - 1))}
-                    disabled={deptPage === 1}
-                    className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] hover:bg-[#0c1833] disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                    title="上一页"
-                  >
-                    <ChevronLeft className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* 页码按钮组: 1, 2, 3, 4, 5 ... 20 */}
-                  {[1, 2, 3, 4, 5].map((num) => (
-                    <button
-                      key={num}
-                      type="button"
-                      onClick={() => setDeptPage(num)}
-                      className={`w-7 h-7 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                        deptPage === num
-                          ? 'bg-[#00c88c] text-slate-950 font-bold shadow-xs'
-                          : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:bg-[#0c1833] hover:border-emerald-600'
-                      }`}
-                    >
-                      {num}
-                    </button>
-                  ))}
-
-                  <span className="px-1 text-slate-500 font-mono">...</span>
-
-                  {/* 尾页 20 */}
-                  <button
-                    type="button"
-                    onClick={() => setDeptPage(20)}
-                    className={`w-7 h-7 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                      deptPage === 20
-                        ? 'bg-[#00c88c] text-slate-950 font-bold shadow-xs'
-                        : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:bg-[#0c1833] hover:border-emerald-600'
-                    }`}
-                  >
-                    20
-                  </button>
-
-                  {/* 下一页 */}
-                  <button
-                    type="button"
-                    onClick={() => setDeptPage((p) => Math.min(20, p + 1))}
-                    disabled={deptPage === 20}
-                    className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] hover:bg-[#0c1833] disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                    title="下一页"
-                  >
-                    <ChevronRight className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* 跳转输入 */}
-                  <div className="flex items-center gap-1.5 ml-2">
-                    <span>跳转</span>
-                    <input
-                      type="text"
-                      value={deptJumpPage}
-                      onChange={(e) => setDeptJumpPage(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          const p = parseInt(deptJumpPage, 10);
-                          if (!isNaN(p) && p >= 1 && p <= 20) {
-                            setDeptPage(p);
-                            setDeptJumpPage('');
-                          }
-                        }
-                      }}
-                      placeholder={String(deptPage)}
-                      className="w-10 h-7 bg-[#060c1d] border border-[#18284c] rounded text-center text-slate-200 font-mono text-xs outline-hidden focus:border-[#00c88c]"
-                    />
-                    <span>页</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        const p = parseInt(deptJumpPage, 10);
-                        if (!isNaN(p) && p >= 1 && p <= 20) {
-                          setDeptPage(p);
-                          setDeptJumpPage('');
-                        }
-                      }}
-                      className="px-2 h-7 bg-[#060c1d] hover:bg-[#0c1833] border border-[#18284c] text-slate-300 rounded text-xs transition-colors cursor-pointer"
-                    >
-                      确定
-                    </button>
-                  </div>
-                </div>
-              </div>
+              {/* 分页栏：总条数与总页数由当前筛选结果推导 */}
+              <SettingsPagination
+                total={filteredDeptList.length}
+                page={deptPage}
+                pageSize={deptPageSize}
+                jumpPage={deptJumpPage}
+                onPageChange={setDeptPage}
+                onPageSizeChange={setDeptPageSize}
+                onJumpPageChange={setDeptJumpPage}
+              />
             </div>
           </div>
         )}
@@ -3641,7 +3335,7 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                           </td>
                         </tr>
                       ) : (
-                        filteredUserList.map((u, idx) => {
+                        pagedUserList.items.map((u, idx) => {
                           const isChecked = selectedUserIds.has(u.id);
                           return (
                             <tr
@@ -3661,7 +3355,7 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                                 />
                               </td>
                               <td className="py-3 px-4 text-center font-mono text-slate-400">
-                                {idx + 1}
+                                {pagedUserList.summary.startIndex + idx + 1}
                               </td>
                               <td className="py-3 px-4">
                                 <button
@@ -3741,96 +3435,16 @@ export const CarbonSettingsView: React.FC<CarbonSettingsViewProps> = ({
                   </table>
                 </div>
 
-                {/* 底部分页栏 (严格匹配截图格式: 共 2000 条数据 每页 10 条, 1 2 3 4 5 ... 20, 跳转) */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-3 text-xs text-slate-400 border-t border-[#18284c]/60">
-                  <div className="flex items-center gap-2">
-                    <span>
-                      共 <strong className="text-emerald-400 font-mono">2000</strong> 条数据
-                    </span>
-                    <span>每页</span>
-                    <select
-                      value={userPageSize}
-                      onChange={(e) => setUserPageSize(Number(e.target.value))}
-                      className="bg-[#060c1d] border border-[#18284c] rounded px-2 py-0.5 text-xs text-white outline-hidden cursor-pointer"
-                    >
-                      <option value={10}>10</option>
-                      <option value={20}>20</option>
-                      <option value={50}>50</option>
-                    </select>
-                    <span>条</span>
-                  </div>
-
-                  <div className="flex items-center gap-1.5 font-mono">
-                    <button
-                      type="button"
-                      disabled={userPage <= 1}
-                      onClick={() => setUserPage((p) => Math.max(1, p - 1))}
-                      className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] text-slate-400 hover:text-white flex items-center justify-center disabled:opacity-40 cursor-pointer"
-                    >
-                      &lt;
-                    </button>
-                    {[1, 2, 3, 4, 5].map((pageNum) => (
-                      <button
-                        key={pageNum}
-                        type="button"
-                        onClick={() => setUserPage(pageNum)}
-                        className={`w-7 h-7 rounded text-xs transition-colors cursor-pointer font-bold ${
-                          userPage === pageNum
-                            ? 'bg-[#00c88c] text-slate-950 shadow-md'
-                            : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:text-white hover:bg-[#0c1833]'
-                        }`}
-                      >
-                        {pageNum}
-                      </button>
-                    ))}
-                    <span className="px-1 text-slate-500">...</span>
-                    <button
-                      type="button"
-                      onClick={() => setUserPage(20)}
-                      className={`w-7 h-7 rounded text-xs transition-colors cursor-pointer ${
-                        userPage === 20
-                          ? 'bg-[#00c88c] text-slate-950 font-bold'
-                          : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:text-white'
-                      }`}
-                    >
-                      20
-                    </button>
-                    <button
-                      type="button"
-                      disabled={userPage >= 20}
-                      onClick={() => setUserPage((p) => Math.min(20, p + 1))}
-                      className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] text-slate-400 hover:text-white flex items-center justify-center disabled:opacity-40 cursor-pointer"
-                    >
-                      &gt;
-                    </button>
-
-                    <div className="flex items-center gap-1.5 ml-2 text-slate-400 font-sans">
-                      <span>跳转</span>
-                      <input
-                        type="number"
-                        min={1}
-                        max={20}
-                        value={userJumpPage}
-                        onChange={(e) => setUserJumpPage(e.target.value)}
-                        className="w-10 h-7 bg-[#060c1d] border border-[#18284c] focus:border-[#00c88c] rounded text-center text-xs text-white outline-hidden font-mono"
-                      />
-                      <span>页</span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const p = parseInt(userJumpPage, 10);
-                          if (!isNaN(p) && p >= 1 && p <= 20) {
-                            setUserPage(p);
-                            setUserJumpPage('');
-                          }
-                        }}
-                        className="px-2 h-7 bg-[#060c1d] hover:bg-[#0c1833] border border-[#18284c] text-slate-300 rounded text-xs transition-colors cursor-pointer"
-                      >
-                        确定
-                      </button>
-                    </div>
-                  </div>
-                </div>
+                {/* 分页栏：总条数与总页数由当前筛选结果推导 */}
+                <SettingsPagination
+                  total={filteredUserList.length}
+                  page={userPage}
+                  pageSize={userPageSize}
+                  jumpPage={userJumpPage}
+                  onPageChange={setUserPage}
+                  onPageSizeChange={setUserPageSize}
+                  onJumpPageChange={setUserJumpPage}
+                />
               </div>
             </div>
           </div>
