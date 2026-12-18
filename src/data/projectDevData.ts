@@ -1,8 +1,15 @@
+import type {
+  DeclarationProjectStatus,
+  DeclarationProjectType,
+  MonitoringProjectStatus,
+  ReductionAuditStatus,
+} from '../types';
+
 export interface ProjectRecord {
   id: string;
   projectNo: string;
   projectName: string;
-  projectType: '造林碳汇' | '森林经营碳汇' | '湿地保护与恢复' | '经济林碳汇' | '毛竹林增汇' | '草原改良碳汇';
+  projectType: DeclarationProjectType;
   developer: string;
   locationProvince: string;
   locationCity: string;
@@ -13,7 +20,7 @@ export interface ProjectRecord {
   estAnnualReduction: number; // 万吨 CO2e/年
   creditingPeriod: string; // e.g. "2026-2046 (20年)"
   applyTime: string; // YYYY-MM-DD HH:mm:ss (降序近期排在前)
-  status: 'pending_review' | 'field_survey' | 'expert_review' | 'public_filing' | 'quota_issued' | 'need_revision';
+  status: DeclarationProjectStatus;
   statusText: string;
   contactPerson: string;
   contactPhone: string;
@@ -465,7 +472,7 @@ export interface ProjectMonitoringRecord {
   estAnnualReduction: number;
   measuredIncrement: number; // 吨 CO2e
   reportTime: string; // YYYY-MM-DD HH:mm:ss
-  status: 'collecting' | 'verifying' | 'passed' | 'revision';
+  status: MonitoringProjectStatus;
   statusText: string;
   monitorLead: string;
   samplePlotsCount: number;
@@ -815,7 +822,7 @@ export interface EmissionReductionRecord {
   cycleMonths: number;
   approvalTime: string;
   approvedReduction: number | null;
-  auditStatus: 'pending' | 'not_passed' | 'passed' | 'third_party' | 'publicity' | 'ndrc_approved';
+  auditStatus: ReductionAuditStatus;
   auditStatusText: string;
   auditTime: string;
   canApply: boolean;

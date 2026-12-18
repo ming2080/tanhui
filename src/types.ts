@@ -419,3 +419,40 @@ export interface LoginConfig {
   systemDescription: string; // 左侧展示区系统简介
   showcaseFeatures: LoginShowcaseFeature[];
 }
+
+/** 项目开发-申报项目类型（新建表单与申报筛选共用词表） */
+export type DeclarationProjectType =
+  | '造林碳汇'
+  | '森林经营碳汇'
+  | '湿地保护与恢复'
+  | '经济林碳汇'
+  | '毛竹林增汇'
+  | '草原改良碳汇';
+
+/** 项目开发-申报审核生命周期状态 */
+export type DeclarationProjectStatus =
+  | 'pending_review'
+  | 'field_survey'
+  | 'expert_review'
+  | 'public_filing'
+  | 'quota_issued'
+  | 'need_revision';
+
+/** 项目开发-监测审核状态 */
+export type MonitoringProjectStatus = 'collecting' | 'verifying' | 'passed' | 'revision';
+
+/** 项目开发-减排核定状态 */
+export type ReductionAuditStatus =
+  | 'pending'
+  | 'not_passed'
+  | 'passed'
+  | 'third_party'
+  | 'publicity'
+  | 'ndrc_approved';
+
+/** 项目开发筛选下拉选项：取值、文案与当前条数均由记录推导 */
+export interface ProjectDevFilterOption {
+  value: string;
+  label: string;
+  count: number;
+}

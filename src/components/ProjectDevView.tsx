@@ -8,6 +8,18 @@ import {
   EmissionReductionRecord,
 } from '../data/projectDevData';
 import {
+  DECLARATION_PROJECT_TYPES,
+  DECLARATION_STATUS_LABELS,
+  DECLARATION_STATUS_ORDER,
+  MONITORING_STATUS_LABELS,
+  MONITORING_STATUS_ORDER,
+  PROJECT_CITY_ORDER,
+  RECORD_PROJECT_TYPE_ORDER,
+  REDUCTION_STATUS_TEXT_ORDER,
+} from '../data/projectDevFilterConfig';
+import { buildCountedFilterOptions } from '../data/projectDevFilters';
+import { ProjectDevFilterSelect } from './ProjectDevFilterSelect';
+import {
   ArrowLeft,
   Search,
   RotateCcw,
@@ -366,6 +378,58 @@ export const ProjectDevView: React.FC<ProjectDevViewProps> = ({
       setToastMessage(null);
     }, 3200);
   };
+
+  // 筛选下拉选项由当前记录推导：实际出现的取值 + 条数，新增记录自动出现
+  const declarationTypeOptions = useMemo(
+    () => buildCountedFilterOptions(projects.map((item) => item.projectType), DECLARATION_PROJECT_TYPES),
+    [projects]
+  );
+  const declarationStatusOptions = useMemo(
+    () =>
+      buildCountedFilterOptions(
+        projects.map((item) => item.status),
+        DECLARATION_STATUS_ORDER,
+        DECLARATION_STATUS_LABELS
+      ),
+    [projects]
+  );
+  const declarationCityOptions = useMemo(
+    () => buildCountedFilterOptions(projects.map((item) => item.locationCity), PROJECT_CITY_ORDER),
+    [projects]
+  );
+  const monitoringStatusOptions = useMemo(
+    () =>
+      buildCountedFilterOptions(
+        monitoringRecords.map((item) => item.status),
+        MONITORING_STATUS_ORDER,
+        MONITORING_STATUS_LABELS
+      ),
+    [monitoringRecords]
+  );
+  const monitoringTypeOptions = useMemo(
+    () =>
+      buildCountedFilterOptions(
+        monitoringRecords.map((item) => item.projectType),
+        RECORD_PROJECT_TYPE_ORDER
+      ),
+    [monitoringRecords]
+  );
+  const reductionTypeOptions = useMemo(
+    () =>
+      buildCountedFilterOptions(
+        reductionRecords.map((item) => item.projectType),
+        RECORD_PROJECT_TYPE_ORDER
+      ),
+    [reductionRecords]
+  );
+  const reductionStatusOptions = useMemo(
+    () =>
+      buildCountedFilterOptions(
+        reductionRecords.map((item) => item.auditStatusText),
+        REDUCTION_STATUS_TEXT_ORDER
+      ),
+    [reductionRecords]
+  );
 
   // Filter and sort computation
   const filteredProjects = useMemo(() => {
@@ -1295,70 +1359,44 @@ export const ProjectDevView: React.FC<ProjectDevViewProps> = ({
               </div>
             </div>
 
-            {/* Type Filter */}
-            <div>
-              <label className="block text-[11px] text-slate-400 mb-1">项目类型</label>
-              <select
-                value={selectedType}
-                onChange={(e) => {
-                  setSelectedType(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-              >
-                <option value="all">全部类型 (全部6类)</option>
-                <option value="毛竹林增汇">毛竹林增汇</option>
-                <option value="森林经营碳汇">森林经营碳汇</option>
-                <option value="造林碳汇">造林碳汇</option>
-                <option value="湿地保护与恢复">湿地保护与恢复</option>
-                <option value="经济林碳汇">经济林碳汇</option>
-                <option value="草原改良碳汇">草原改良碳汇</option>
-              </select>
-            </div>
+            {/* Type Filter：选项与条数由当前申报记录推导 */}
+            <ProjectDevFilterSelect
+              label="项目类型"
+              value={selectedType}
+              onChange={(value) => {
+                setSelectedType(value);
+                setCurrentPage(1);
+              }}
+              allLabel={`全部类型 (全部${declarationTypeOptions.length}类)`}
+              totalCount={projects.length}
+              options={declarationTypeOptions}
+            />
 
-            {/* Status Filter */}
-            <div>
-              <label className="block text-[11px] text-slate-400 mb-1">审核生命周期状态</label>
-              <select
-                value={selectedStatus}
-                onChange={(e) => {
-                  setSelectedStatus(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-              >
-                <option value="all">全部生命周期状态</option>
-                <option value="pending_review">待初审</option>
-                <option value="field_survey">样地实测中</option>
-                <option value="expert_review">专家评审中</option>
-                <option value="public_filing">公示备案中</option>
-                <option value="quota_issued">已签发配额</option>
-                <option value="need_revision">需补正</option>
-              </select>
-            </div>
+            {/* Status Filter：选项与条数由当前申报记录推导 */}
+            <ProjectDevFilterSelect
+              label="审核生命周期状态"
+              value={selectedStatus}
+              onChange={(value) => {
+                setSelectedStatus(value);
+                setCurrentPage(1);
+              }}
+              allLabel="全部生命周期状态"
+              totalCount={projects.length}
+              options={declarationStatusOptions}
+            />
 
-            {/* City Location Filter */}
-            <div>
-              <label className="block text-[11px] text-slate-400 mb-1">实施区域 (安徽省地市)</label>
-              <select
-                value={selectedCity}
-                onChange={(e) => {
-                  setSelectedCity(e.target.value);
-                  setCurrentPage(1);
-                }}
-                className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-              >
-                <option value="all">全省所有地市</option>
-                <option value="黄山市">黄山市</option>
-                <option value="六安市">六安市</option>
-                <option value="安庆市">安庆市</option>
-                <option value="池州市">池州市</option>
-                <option value="宣城市">宣城市</option>
-                <option value="合肥市">合肥市</option>
-                <option value="滁州市">滁州市</option>
-                <option value="宿州市">宿州市</option>
-              </select>
-            </div>
+            {/* City Location Filter：选项与条数由当前申报记录推导 */}
+            <ProjectDevFilterSelect
+              label="实施区域 (安徽省地市)"
+              value={selectedCity}
+              onChange={(value) => {
+                setSelectedCity(value);
+                setCurrentPage(1);
+              }}
+              allLabel="全省所有地市"
+              totalCount={projects.length}
+              options={declarationCityOptions}
+            />
 
             {/* Sort & Action Reset */}
             <div className="flex items-end gap-2">
@@ -2010,36 +2048,23 @@ export const ProjectDevView: React.FC<ProjectDevViewProps> = ({
                 </div>
               </div>
 
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">监测审核状态</label>
-                <select
-                  value={monitoringStatusFilter}
-                  onChange={(e) => setMonitoringStatusFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-                >
-                  <option value="all">全部监测状态</option>
-                  <option value="collecting">监测数据采集中</option>
-                  <option value="verifying">第三方核查中</option>
-                  <option value="passed">已通过监测核查</option>
-                  <option value="revision">异常待复核</option>
-                </select>
-              </div>
+              <ProjectDevFilterSelect
+                label="监测审核状态"
+                value={monitoringStatusFilter}
+                onChange={setMonitoringStatusFilter}
+                allLabel="全部监测状态"
+                totalCount={monitoringRecords.length}
+                options={monitoringStatusOptions}
+              />
 
-              <div>
-                <label className="block text-[11px] text-slate-400 mb-1">项目类型</label>
-                <select
-                  value={monitoringTypeFilter}
-                  onChange={(e) => setMonitoringTypeFilter(e.target.value)}
-                  className="w-full px-2.5 py-1.5 bg-slate-900/90 border border-emerald-950/80 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-                >
-                  <option value="all">全部项目类型</option>
-                  <option value="造林碳汇">造林碳汇</option>
-                  <option value="森林经营碳汇">森林经营碳汇</option>
-                  <option value="毛竹林增汇">毛竹林增汇</option>
-                  <option value="湿地保护与恢复">湿地保护与恢复</option>
-                  <option value="经济林碳汇">经济林碳汇</option>
-                </select>
-              </div>
+              <ProjectDevFilterSelect
+                label="项目类型"
+                value={monitoringTypeFilter}
+                onChange={setMonitoringTypeFilter}
+                allLabel="全部项目类型"
+                totalCount={monitoringRecords.length}
+                options={monitoringTypeOptions}
+              />
 
               <div className="flex items-end gap-2 col-span-2">
                 <button
@@ -2277,46 +2302,33 @@ export const ProjectDevView: React.FC<ProjectDevViewProps> = ({
                   />
                 </div>
 
-                {/* 项目类型 */}
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1.5 font-medium">项目类型</label>
-                  <select
-                    value={reductionTypeFilter}
-                    onChange={(e) => {
-                      setReductionTypeFilter(e.target.value);
-                      setReductionCurrentPage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-slate-700/80 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="碳汇造林">碳汇造林</option>
-                    <option value="森林经营">森林经营</option>
-                    <option value="竹子造林">竹子造林</option>
-                    <option value="竹林经营">竹林经营</option>
-                    <option value="湿地保护与恢复">湿地保护与恢复</option>
-                    <option value="经济林碳汇">经济林碳汇</option>
-                  </select>
-                </div>
+                {/* 项目类型：选项与条数由当前减排记录推导 */}
+                <ProjectDevFilterSelect
+                  label="项目类型"
+                  value={reductionTypeFilter}
+                  onChange={(value) => {
+                    setReductionTypeFilter(value);
+                    setReductionCurrentPage(1);
+                  }}
+                  allLabel="全部项目类型"
+                  totalCount={reductionRecords.length}
+                  options={reductionTypeOptions}
+                  variant="regular"
+                />
 
-                {/* 核定状态 */}
-                <div>
-                  <label className="block text-xs text-slate-400 mb-1.5 font-medium">核定状态</label>
-                  <select
-                    value={reductionStatusFilter}
-                    onChange={(e) => {
-                      setReductionStatusFilter(e.target.value);
-                      setReductionCurrentPage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-slate-700/80 rounded-lg text-xs text-slate-200 focus:outline-none focus:border-emerald-500"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="通过">通过</option>
-                    <option value="不通过">不通过</option>
-                    <option value="第三方核定">第三方核定</option>
-                    <option value="公示">公示</option>
-                    <option value="国家发改委批准/备案">国家发改委批准/备案</option>
-                  </select>
-                </div>
+                {/* 核定状态：选项与条数由当前减排记录推导，含待申请 */}
+                <ProjectDevFilterSelect
+                  label="核定状态"
+                  value={reductionStatusFilter}
+                  onChange={(value) => {
+                    setReductionStatusFilter(value);
+                    setReductionCurrentPage(1);
+                  }}
+                  allLabel="全部核定状态"
+                  totalCount={reductionRecords.length}
+                  options={reductionStatusOptions}
+                  variant="regular"
+                />
 
                 {/* Buttons */}
                 <div className="flex items-center gap-2">
@@ -3642,12 +3654,11 @@ export const ProjectDevView: React.FC<ProjectDevViewProps> = ({
                       }
                       className="w-full px-3 py-2 bg-[#05130d] border border-slate-700/80 focus:border-emerald-500 rounded-lg text-slate-100 outline-none transition-colors"
                     >
-                      <option value="森林经营碳汇">森林经营碳汇</option>
-                      <option value="造林碳汇">造林碳汇</option>
-                      <option value="草原改良碳汇">草原改良碳汇</option>
-                      <option value="湿地保护与恢复">湿地保护与恢复</option>
-                      <option value="毛竹林增汇">毛竹林增汇</option>
-                      <option value="经济林碳汇">经济林碳汇</option>
+                      {DECLARATION_PROJECT_TYPES.map((type) => (
+                        <option key={type} value={type}>
+                          {type}
+                        </option>
+                      ))}
                     </select>
                   </div>
 
