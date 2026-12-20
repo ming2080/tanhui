@@ -469,3 +469,84 @@ export interface SettingsPaginationSummary {
 
 /** 系统设置页码按钮：具体页码或省略号占位 */
 export type SettingsPageNumber = number | 'ellipsis';
+
+/** 登录弹窗组-机构入驻表单字段键 */
+export type RegisterFieldKey =
+  | 'orgName'
+  | 'creditCode'
+  | 'contactName'
+  | 'contactPhone'
+  | 'areaDesc';
+
+/** 登录弹窗组-机构入驻表单值，字段键与配置清单一一对应 */
+export type RegisterFormValues = Record<RegisterFieldKey, string>;
+
+/** 登录弹窗组-表单字段配置：标签、占位与布局由配置模块统一维护 */
+export interface AuthModalField {
+  key: RegisterFieldKey;
+  label: string;
+  placeholder: string;
+  type: 'text' | 'tel';
+  mono?: boolean; // 等宽字体（信用代码等）
+  half?: boolean; // 与相邻字段并排半宽（联系人/电话）
+}
+
+/** 登录弹窗组-找回密码步骤：序号由清单顺序推导 */
+export interface ForgotPasswordStep {
+  step: 1 | 2 | 3;
+  label: string;
+}
+
+/** 登录弹窗组-协议条款：编号由清单顺序推导 */
+export interface TermsSection {
+  title: string;
+  body: string;
+}
+
+/** 登录弹窗组-校验规则：占位提示、错误文案与校验函数共用同一组阈值 */
+export interface AuthValidationRules {
+  creditCodeMinLength: number;
+  verifyCodeMinLength: number;
+  demoVerifyCode: string;
+  passwordMinLength: number;
+  passwordMaxLength: number;
+  codeCountdownSeconds: number;
+  registerSubmitDelayMs: number;
+}
+
+/** 登录弹窗组配置：注册/找回密码/协议三弹窗的文案与规则统一维护 */
+export interface AuthModalConfig {
+  rules: AuthValidationRules;
+  register: {
+    title: string;
+    notice: string;
+    roleLabel: string;
+    submitLabel: string;
+    submittingLabel: string;
+    fields: AuthModalField[];
+  };
+  forgot: {
+    title: string;
+    steps: ForgotPasswordStep[];
+    accountLabel: string;
+    accountPlaceholder: string;
+    codeSentLabel: string; // 含 {account} 占位，渲染时以当前账号替换
+    getCodeLabel: string;
+    resendLabel: string; // 含 {seconds} 占位，渲染时以剩余秒数替换
+    prevLabel: string;
+    nextLabel: string;
+    verifyLabel: string;
+    newPasswordLabel: string;
+    confirmPasswordLabel: string;
+    confirmPasswordPlaceholder: string;
+    finishLabel: string;
+  };
+  terms: {
+    title: string;
+    noticeTitle: string;
+    noticeBody: string;
+    closeLabel: string;
+    acceptLabel: string;
+    sections: TermsSection[];
+  };
+}
