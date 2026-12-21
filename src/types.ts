@@ -58,6 +58,21 @@ export interface CityStat {
 
 export type RevenueMapMetric = 'socialIncome' | 'forestryIncome' | 'forestryArea';
 
+/** 增收统计双系列图表指标：按增收金额或按面积，图例与单位由同一选项配置推导 */
+export type RevenueBarMetric = 'income' | 'area';
+
+/** 增收统计参保区域图表样式 */
+export type RevenueChartStyle = 'area' | 'horizontal' | 'bar';
+
+/** 增收统计汇总：四个 KPI 总数与平均环比增长率均由当前筛选命中的行政区划计算 */
+export interface RevenueSummary {
+  totalForestryArea: number;
+  totalSocialArea: number;
+  totalForestryIncome: number;
+  totalSocialIncome: number;
+  avgGrowthRate: number;
+}
+
 /** 总览看板项目清单筛选汇总：项目数、合计面积、年固碳量与平均 NDVI 均由当前筛选后的项目列表计算 */
 export interface ProjectListSummary {
   projectCount: number; // 当前筛选项目数

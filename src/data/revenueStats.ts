@@ -1,4 +1,11 @@
-import { CityStat, ChartAxisScale, RevenueMapMetric } from '../types';
+import {
+  CityStat,
+  ChartAxisScale,
+  RevenueBarMetric,
+  RevenueChartStyle,
+  RevenueMapMetric,
+  RevenueSummary,
+} from '../types';
 
 // 对应截图 image_54c4ebe8.png 中的安徽省各行政区划林业增收真实数据 (近期 2026 年)
 export const CITY_STATS: CityStat[] = [
@@ -223,14 +230,85 @@ export function metricValue(city: CityStat, metric: RevenueMapMetric): number {
   return city[metric];
 }
 
-// 汇总：四个 KPI 总数与平均环比增长率均由各市数据计算得出
-export interface RevenueSummary {
-  totalForestryArea: number;
-  totalSocialArea: number;
-  totalForestryIncome: number;
-  totalSocialIncome: number;
-  avgGrowthRate: number;
+// 年份筛选：默认年份与下拉选项共用同一配置，重置筛选回到默认年份
+export const REVENUE_DEFAULT_YEAR = '2026';
+export const REVENUE_YEAR_OPTIONS: { value: string; label: string }[] = [
+  { value: '2026', label: '2026年 (近期)' },
+  { value: '2025', label: '2025年' },
+  { value: '2024', label: '2024年' },
+];
+
+// 区划筛选：未选区划时统计全部，选中后 KPI、环比与图表只统计该区划
+export function filterRevenueCities(cities: CityStat[], districtFilter: string): CityStat[] {
+  return districtFilter ? cities.filter((c) => c.name === districtFilter) : cities;
 }
+
+// 双系列图表指标选项：下拉文案、图例、横向条单位与柱状图标题单位同源，避免各图表各写一份
+export interface RevenueBarMetricOption {
+  value: RevenueBarMetric;
+  label: string;
+  legendPrimary: string;
+  legendSecondary: string;
+  shortUnitPrimary: string;
+  shortUnitSecondary: string;
+  barLabelPrimary: string;
+  barLabelSecondary: string;
+  barUnitPrimary: string;
+  barUnitSecondary: string;
+}
+
+export const REVENUE_BAR_METRIC_OPTIONS: RevenueBarMetricOption[] = [
+  {
+    value: 'income',
+    label: '按增收金额 (万元)',
+    legendPrimary: '育林活动增收金额 (万元)',
+    legendSecondary: '社会增收金额 (万元)',
+    shortUnitPrimary: '万',
+    shortUnitSecondary: '万',
+    barLabelPrimary: '育林活动增收',
+    barLabelSecondary: '社会增收',
+    barUnitPrimary: '万元',
+    barUnitSecondary: '万元',
+  },
+  {
+    value: 'area',
+    label: '按面积 (亩)',
+    legendPrimary: '闲散林地育林面积 (亩)',
+    legendSecondary: '社会增收面积 (万元)',
+    shortUnitPrimary: '亩',
+    shortUnitSecondary: '万/亩',
+    barLabelPrimary: '闲散林地育林面积',
+    barLabelSecondary: '社会增收面积',
+    barUnitPrimary: '亩',
+    barUnitSecondary: '万元',
+  },
+];
+
+export function revenueBarMetricOption(metric: RevenueBarMetric): RevenueBarMetricOption {
+  return REVENUE_BAR_METRIC_OPTIONS.find((opt) => opt.value === metric) ?? REVENUE_BAR_METRIC_OPTIONS[0];
+}
+
+// 双系列取值：面积模式下社会系列在平滑面积图中按 ×25 折算后与育林面积同轴展示，其余图表用原值
+export interface RevenueBarSeries {
+  primary: number;
+  secondary: number;
+  secondaryScaled: number;
+}
+
+export function revenueBarSeries(city: CityStat, metric: RevenueBarMetric): RevenueBarSeries {
+  return metric === 'area'
+    ? { primary: city.forestryArea, secondary: city.socialArea, secondaryScaled: city.socialArea * 25 }
+    : { primary: city.forestryIncome, secondary: city.socialIncome, secondaryScaled: city.socialIncome };
+}
+
+// 图表样式切换选项：按钮文案与悬停说明同源，图标由视图按 value 对应
+export const REVENUE_CHART_STYLE_OPTIONS: { value: RevenueChartStyle; label: string; title: string }[] = [
+  { value: 'area', label: '平滑面积图', title: '平滑面积折线图' },
+  { value: 'horizontal', label: '横向对比条', title: '横向对比条形图' },
+  { value: 'bar', label: '柱状对比', title: '双柱对比图' },
+];
+
+// 汇总：四个 KPI 总数与平均环比增长率均由当前筛选命中的行政区划计算得出
 
 export function summarizeRevenueStats(cities: CityStat[]): RevenueSummary {
   const sum = (pick: (c: CityStat) => number) => cities.reduce((acc, c) => acc + pick(c), 0);

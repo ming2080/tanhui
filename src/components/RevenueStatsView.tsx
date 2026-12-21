@@ -2,14 +2,28 @@ import React, { useState } from 'react';
 import {
   CITY_STATS,
   MAP_METRIC_OPTIONS,
+  REVENUE_BAR_METRIC_OPTIONS,
+  REVENUE_CHART_STYLE_OPTIONS,
+  REVENUE_DEFAULT_YEAR,
   chartAxisScale,
   colorForMetricValue,
+  filterRevenueCities,
   legendBuckets,
   metricValue,
+  revenueBarMetricOption,
+  revenueBarSeries,
   summarizeRevenueStats,
 } from '../data/revenueStats';
-import type { CityStat, RevenueMapMetric } from '../types';
-import { ChevronDown, TrendingUp, RotateCcw, LineChart, BarChart3, AlignLeft } from 'lucide-react';
+import type { CityStat, RevenueBarMetric, RevenueChartStyle, RevenueMapMetric } from '../types';
+import { RevenueFilterBar } from './RevenueFilterBar';
+import { RevenueKpiCards } from './RevenueKpiCards';
+import { LineChart, BarChart3, AlignLeft } from 'lucide-react';
+
+const CHART_STYLE_ICONS: Record<RevenueChartStyle, typeof LineChart> = {
+  area: LineChart,
+  horizontal: AlignLeft,
+  bar: BarChart3,
+};
 
 // 计算三阶贝塞尔曲线平滑路径
 function createSmoothPath(points: { x: number; y: number }[]): string {
@@ -46,16 +60,18 @@ function createSmoothAreaPath(points: { x: number; y: number }[], baseY: number)
 
 export const RevenueStatsView: React.FC = () => {
   const [districtFilter, setDistrictFilter] = useState<string>('');
-  const [yearFilter, setYearFilter] = useState<string>('2026');
-  const [barMetric, setBarMetric] = useState<string>('按增收金额 (万元)');
+  const [yearFilter, setYearFilter] = useState<string>(REVENUE_DEFAULT_YEAR);
+  const [barMetric, setBarMetric] = useState<RevenueBarMetric>('income');
   const [mapMetric, setMapMetric] = useState<RevenueMapMetric>('socialIncome');
   const [hoveredCity, setHoveredCity] = useState<CityStat | null>(null);
-  const [chartStyle, setChartStyle] = useState<'area' | 'horizontal' | 'bar'>('area');
+  const [chartStyle, setChartStyle] = useState<RevenueChartStyle>('area');
 
-  const chartCities = CITY_STATS.slice(0, 9);
-
-  // KPI、环比圆环、地图设色与图例、三张图表的坐标轴刻度均由各市数据计算得出
-  const summary = summarizeRevenueStats(CITY_STATS);
+  // 区划筛选真实联动：KPI、环比圆环与参保区域图表只统计命中的区划（未选时为全部，图表取前 9 个）；
+  // 地图保留全部区划轮廓，未命中的淡化，设色与图例仍按全域最大值分档以免选中后色阶漂移
+  const filteredCities = filterRevenueCities(CITY_STATS, districtFilter);
+  const chartCities = filteredCities.slice(0, 9);
+  const summary = summarizeRevenueStats(filteredCities);
+  const barOption = revenueBarMetricOption(barMetric);
   const metricMax = Math.max(...CITY_STATS.map((c) => metricValue(c, mapMetric)));
   const mapLegend = legendBuckets(metricMax);
 
@@ -64,166 +80,21 @@ export const RevenueStatsView: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* 左侧栏: 筛选条 + 4 KPI指标卡 + 环比卡 + 参保行政区域柱状图 */}
         <div className="lg:col-span-7 space-y-4 flex flex-col justify-between">
-          {/* 1. 顶部筛选条 */}
-          <div className="bg-[#091126] border border-[#18284c] rounded-xl p-4 shadow-xl flex flex-wrap items-center gap-6 text-xs text-slate-300">
-            <div className="flex items-center gap-3">
-              <span className="font-normal text-slate-300">所属行政区划</span>
-              <div className="relative min-w-[170px]">
-                <select
-                  value={districtFilter}
-                  onChange={(e) => setDistrictFilter(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-[#101a36] border border-[#1d2d57] text-slate-100 rounded focus:outline-none focus:border-[#00c88c] cursor-pointer"
-                >
-                  <option value="">请选择</option>
-                  {CITY_STATS.map((c) => (
-                    <option key={c.id} value={c.name}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
+          {/* 1. 顶部筛选条 + 2. KPI 指标统计组：均按当前区划筛选口径展示 */}
+          <RevenueFilterBar
+            cities={CITY_STATS}
+            districtFilter={districtFilter}
+            yearFilter={yearFilter}
+            filteredCount={filteredCities.length}
+            onDistrictChange={setDistrictFilter}
+            onYearChange={setYearFilter}
+            onReset={() => {
+              setDistrictFilter('');
+              setYearFilter(REVENUE_DEFAULT_YEAR);
+            }}
+          />
 
-            <div className="flex items-center gap-3">
-              <span className="font-normal text-slate-300">年份</span>
-              <div className="relative min-w-[150px]">
-                <select
-                  value={yearFilter}
-                  onChange={(e) => setYearFilter(e.target.value)}
-                  className="w-full px-3 py-1.5 bg-[#101a36] border border-[#1d2d57] text-slate-100 rounded focus:outline-none focus:border-[#00c88c] cursor-pointer"
-                >
-                  <option value="">请选择</option>
-                  <option value="2026">2026年 (近期)</option>
-                  <option value="2025">2025年</option>
-                  <option value="2024">2024年</option>
-                </select>
-              </div>
-            </div>
-
-            {districtFilter && (
-              <button
-                onClick={() => setDistrictFilter('')}
-                className="ml-auto flex items-center gap-1 text-[11px] text-emerald-400 hover:text-emerald-300 cursor-pointer"
-              >
-                <RotateCcw className="w-3.5 h-3.5" />
-                <span>重置筛选</span>
-              </button>
-            )}
-          </div>
-
-          {/* 2. KPI 指标统计组 (4个指标卡 + 1个环比圆环卡) */}
-          <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-            {/* 4个基础指标卡 (2x2 布局) */}
-            <div className="sm:col-span-8 grid grid-cols-2 gap-3">
-              {/* 卡片 1: 闲散林地育林面积 */}
-              <div className="bg-[#091126] border border-[#18284c] rounded-xl p-3.5 shadow-xl relative overflow-hidden flex flex-col justify-between hover:border-emerald-500/40 transition-colors">
-                <div className="flex items-start justify-between">
-                  <span className="text-xs font-medium text-slate-300">闲散林地育林面积</span>
-                  <div
-                    className="w-5 h-6 bg-[#00c88c] flex items-center justify-center text-white shrink-0 shadow-sm"
-                    style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 50% 75%, 0% 100%)' }}
-                  >
-                    <ChevronDown className="w-3.5 h-3.5 -mt-1 text-white" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-baseline">
-                  <span className="text-2xl font-bold font-mono text-[#00c88c] tracking-tight">{summary.totalForestryArea.toLocaleString()}</span>
-                  <span className="text-xs text-slate-300 ml-1.5">亩</span>
-                </div>
-              </div>
-
-              {/* 卡片 2: 社会增收面积 */}
-              <div className="bg-[#091126] border border-[#18284c] rounded-xl p-3.5 shadow-xl relative overflow-hidden flex flex-col justify-between hover:border-emerald-500/40 transition-colors">
-                <div className="flex items-start justify-between">
-                  <span className="text-xs font-medium text-slate-300">社会增收面积</span>
-                  <div
-                    className="w-5 h-6 bg-[#00c88c] flex items-center justify-center text-white shrink-0 shadow-sm"
-                    style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 50% 75%, 0% 100%)' }}
-                  >
-                    <ChevronDown className="w-3.5 h-3.5 -mt-1 text-white" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-baseline">
-                  <span className="text-2xl font-bold font-mono text-[#00c88c] tracking-tight">{summary.totalSocialArea.toLocaleString()}</span>
-                  <span className="text-xs text-slate-300 ml-1.5">万元</span>
-                </div>
-              </div>
-
-              {/* 卡片 3: 育林活动增收金额 */}
-              <div className="bg-[#091126] border border-[#18284c] rounded-xl p-3.5 shadow-xl relative overflow-hidden flex flex-col justify-between hover:border-emerald-500/40 transition-colors">
-                <div className="flex items-start justify-between">
-                  <span className="text-xs font-medium text-slate-300">育林活动增收金额</span>
-                  <div
-                    className="w-5 h-6 bg-[#00c88c] flex items-center justify-center text-white shrink-0 shadow-sm"
-                    style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 50% 75%, 0% 100%)' }}
-                  >
-                    <ChevronDown className="w-3.5 h-3.5 -mt-1 text-white" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-baseline">
-                  <span className="text-2xl font-bold font-mono text-[#00c88c] tracking-tight">{summary.totalForestryIncome.toLocaleString()}</span>
-                  <span className="text-xs text-slate-300 ml-1.5">万元</span>
-                </div>
-              </div>
-
-              {/* 卡片 4: 育林活动收入金额 */}
-              <div className="bg-[#091126] border border-[#18284c] rounded-xl p-3.5 shadow-xl relative overflow-hidden flex flex-col justify-between hover:border-emerald-500/40 transition-colors">
-                <div className="flex items-start justify-between">
-                  <span className="text-xs font-medium text-slate-300">育林活动收入金额</span>
-                  <div
-                    className="w-5 h-6 bg-[#00c88c] flex items-center justify-center text-white shrink-0 shadow-sm"
-                    style={{ clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 50% 75%, 0% 100%)' }}
-                  >
-                    <ChevronDown className="w-3.5 h-3.5 -mt-1 text-white" />
-                  </div>
-                </div>
-                <div className="mt-3 flex items-baseline">
-                  <span className="text-2xl font-bold font-mono text-[#00c88c] tracking-tight">{summary.totalSocialIncome.toLocaleString()}</span>
-                  <span className="text-xs text-slate-300 ml-1.5">万元</span>
-                </div>
-              </div>
-            </div>
-
-            {/* 卡片 5: 增收环比情况 */}
-            <div className="sm:col-span-4 bg-[#091126] border border-[#18284c] rounded-xl p-3.5 shadow-xl flex flex-col justify-between items-center hover:border-emerald-500/40 transition-colors">
-              <div className="w-full text-left">
-                <span className="text-xs font-medium text-slate-300">增收环比情况</span>
-              </div>
-
-              <div className="relative w-28 h-28 flex items-center justify-center my-1">
-                <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    fill="transparent"
-                    stroke="#1e293b"
-                    strokeWidth="10"
-                  />
-                  <circle
-                    cx="50"
-                    cy="50"
-                    r="40"
-                    fill="transparent"
-                    stroke="#00c88c"
-                    strokeWidth="10"
-                    strokeDasharray="251.2"
-                    strokeDashoffset={251.2 * (1 - summary.avgGrowthRate / 100)}
-                    strokeLinecap="round"
-                  />
-                </svg>
-
-                <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                  <span className="text-sm font-bold font-mono text-[#38bdf8] tracking-tight">{summary.avgGrowthRate.toFixed(2)}%</span>
-                  <TrendingUp className="w-3.5 h-3.5 text-[#38bdf8] mt-0.5" />
-                </div>
-              </div>
-
-              <div className="text-[11px] text-slate-400 text-center pb-0.5">
-                育林增收环比去年
-              </div>
-            </div>
-          </div>
+          <RevenueKpiCards summary={summary} />
 
           {/* 3. 参保行政区域统计 (支持平滑折线面积图、横向对比条形图、双柱对比图) */}
           <div className="bg-[#091126] border border-[#18284c] rounded-xl p-4 shadow-xl flex-1 flex flex-col">
@@ -232,56 +103,39 @@ export const RevenueStatsView: React.FC = () => {
                 <span className="text-xs font-bold text-slate-200">参保行政区域统计</span>
                 {/* 图表样式切换器 */}
                 <div className="flex items-center bg-[#101a36] border border-[#1d2d57] p-0.5 rounded-lg text-[11px]">
-                  <button
-                    type="button"
-                    onClick={() => setChartStyle('area')}
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded transition-all cursor-pointer ${
-                      chartStyle === 'area'
-                        ? 'bg-[#00c88c] text-[#091126] font-bold shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                    title="平滑面积折线图"
-                  >
-                    <LineChart className="w-3 h-3" />
-                    <span>平滑面积图</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChartStyle('horizontal')}
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded transition-all cursor-pointer ${
-                      chartStyle === 'horizontal'
-                        ? 'bg-[#00c88c] text-[#091126] font-bold shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                    title="横向对比条形图"
-                  >
-                    <AlignLeft className="w-3 h-3" />
-                    <span>横向对比条</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setChartStyle('bar')}
-                    className={`flex items-center gap-1 px-2 py-0.5 rounded transition-all cursor-pointer ${
-                      chartStyle === 'bar'
-                        ? 'bg-[#00c88c] text-[#091126] font-bold shadow-sm'
-                        : 'text-slate-400 hover:text-slate-200'
-                    }`}
-                    title="双柱对比图"
-                  >
-                    <BarChart3 className="w-3 h-3" />
-                    <span>柱状对比</span>
-                  </button>
+                  {REVENUE_CHART_STYLE_OPTIONS.map((opt) => {
+                    const Icon = CHART_STYLE_ICONS[opt.value];
+                    return (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        onClick={() => setChartStyle(opt.value)}
+                        className={`flex items-center gap-1 px-2 py-0.5 rounded transition-all cursor-pointer ${
+                          chartStyle === opt.value
+                            ? 'bg-[#00c88c] text-[#091126] font-bold shadow-sm'
+                            : 'text-slate-400 hover:text-slate-200'
+                        }`}
+                        title={opt.title}
+                      >
+                        <Icon className="w-3 h-3" />
+                        <span>{opt.label}</span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
 
               <div className="relative">
                 <select
                   value={barMetric}
-                  onChange={(e) => setBarMetric(e.target.value)}
+                  onChange={(e) => setBarMetric(e.target.value as RevenueBarMetric)}
                   className="px-2.5 py-1 text-xs bg-[#101a36] border border-[#1d2d57] text-slate-200 rounded focus:outline-none focus:border-[#00c88c] cursor-pointer"
                 >
-                  <option value="按增收金额 (万元)">按增收金额 (万元)</option>
-                  <option value="按面积 (亩)">按面积 (亩)</option>
+                  {REVENUE_BAR_METRIC_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
+                    </option>
+                  ))}
                 </select>
               </div>
             </div>
@@ -290,11 +144,11 @@ export const RevenueStatsView: React.FC = () => {
             <div className="flex items-center justify-center gap-6 mb-2 text-[11px] text-slate-300">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-2 rounded-xs bg-[#00c88c]" />
-                <span>{barMetric === '按面积 (亩)' ? '闲散林地育林面积 (亩)' : '育林活动增收金额 (万元)'}</span>
+                <span>{barOption.legendPrimary}</span>
               </div>
               <div className="flex items-center gap-2">
                 <span className="w-3 h-2 rounded-xs bg-[#38bdf8]" />
-                <span>{barMetric === '按面积 (亩)' ? '社会增收面积 (万元)' : '社会增收金额 (万元)'}</span>
+                <span>{barOption.legendSecondary}</span>
               </div>
             </div>
 
@@ -302,25 +156,25 @@ export const RevenueStatsView: React.FC = () => {
             <div className="relative flex-1 min-h-[220px] flex flex-col justify-end pt-2 pb-1">
               {/* 样式 1: 平滑折线面积图 (默认选中的全新图表样式) */}
               {chartStyle === 'area' && (() => {
-                const isArea = barMetric === '按面积 (亩)';
                 // 坐标轴最大值与刻度由当前两条折线的数据计算得出（面积模式下社会系列按 ×25 折算后参与取数）
                 const { max: maxVal, ticks: yTicks } = chartAxisScale(
-                  chartCities.flatMap((c) => [
-                    isArea ? c.forestryArea : c.forestryIncome,
-                    isArea ? c.socialArea * 25 : c.socialIncome,
-                  ]),
+                  chartCities.flatMap((c) => {
+                    const series = revenueBarSeries(c, barMetric);
+                    return [series.primary, series.secondaryScaled];
+                  }),
                 );
 
                 const ptsForestry = chartCities.map((c, i) => {
-                  const val = isArea ? c.forestryArea : c.forestryIncome;
+                  const val = revenueBarSeries(c, barMetric).primary;
                   const x = 38 + i * 65;
                   const y = 165 - Math.min(Math.max((val / maxVal) * 140, 0), 140);
                   return { x, y, city: c, val };
                 });
 
                 const ptsSocial = chartCities.map((c, i) => {
-                  const val = isArea ? c.socialArea * 25 : c.socialIncome; // 面积模式下展示社会效益对应量
-                  const realVal = isArea ? c.socialArea : c.socialIncome;
+                  const series = revenueBarSeries(c, barMetric);
+                  const val = series.secondaryScaled; // 面积模式下展示社会效益对应量
+                  const realVal = series.secondary;
                   const x = 38 + i * 65;
                   const y = 165 - Math.min(Math.max((val / maxVal) * 140, 0), 140);
                   return { x, y, city: c, val: realVal };
@@ -519,8 +373,8 @@ export const RevenueStatsView: React.FC = () => {
               {/* 样式 2: 横向对比条形图 */}
               {chartStyle === 'horizontal' && (() => {
                 // 两条进度条各自按当前系列的最大值归一化，不再写死 16000 / 200 / 700
-                const val1Of = (c: CityStat) => (barMetric === '按面积 (亩)' ? c.forestryArea : c.forestryIncome);
-                const val2Of = (c: CityStat) => (barMetric === '按面积 (亩)' ? c.socialArea : c.socialIncome);
+                const val1Of = (c: CityStat) => revenueBarSeries(c, barMetric).primary;
+                const val2Of = (c: CityStat) => revenueBarSeries(c, barMetric).secondary;
                 const maxVal1 = Math.max(...chartCities.map(val1Of), 1);
                 const maxVal2 = Math.max(...chartCities.map(val2Of), 1);
                 return (
@@ -566,10 +420,10 @@ export const RevenueStatsView: React.FC = () => {
                           </div>
                           <div className="flex items-center gap-3 font-mono text-[10px]">
                             <span className="text-[#00c88c] font-semibold">
-                              育林: {val1} {barMetric === '按面积 (亩)' ? '亩' : '万'}
+                              育林: {val1} {barOption.shortUnitPrimary}
                             </span>
                             <span className="text-[#38bdf8] font-semibold">
-                              社会: {val2} {barMetric === '按面积 (亩)' ? '万/亩' : '万'}
+                              社会: {val2} {barOption.shortUnitSecondary}
                             </span>
                             <span className="text-emerald-400">{c.growthRate}</span>
                           </div>
@@ -600,16 +454,15 @@ export const RevenueStatsView: React.FC = () => {
               {/* 样式 3: 柱状对比图 (经典保留) */}
               {chartStyle === 'bar' && (() => {
                 // 与面积图、横向条形图一致：柱高与 Y 轴刻度由当前所选指标的数据计算得出，响应“按面积”切换
-                const isArea = barMetric === '按面积 (亩)';
-                const val1Of = (c: CityStat) => (isArea ? c.forestryArea : c.forestryIncome);
-                const val2Of = (c: CityStat) => (isArea ? c.socialArea : c.socialIncome);
+                const val1Of = (c: CityStat) => revenueBarSeries(c, barMetric).primary;
+                const val2Of = (c: CityStat) => revenueBarSeries(c, barMetric).secondary;
                 const { max: barMax, ticks: barTicks } = chartAxisScale(
                   chartCities.flatMap((c) => [val1Of(c), val2Of(c)]),
                 );
-                const label1 = isArea ? '闲散林地育林面积' : '育林活动增收';
-                const label2 = isArea ? '社会增收面积' : '社会增收';
-                const unit1 = isArea ? '亩' : '万元';
-                const unit2 = isArea ? '万元' : '万元';
+                const label1 = barOption.barLabelPrimary;
+                const label2 = barOption.barLabelSecondary;
+                const unit1 = barOption.barUnitPrimary;
+                const unit2 = barOption.barUnitSecondary;
                 return (
                 <div className="relative flex-1 min-h-[200px] flex flex-col justify-end">
                   <div className="absolute inset-x-0 inset-y-0 flex flex-col justify-between pointer-events-none text-[10px] text-slate-400 font-mono pr-2">
@@ -750,6 +603,7 @@ export const RevenueStatsView: React.FC = () => {
                     <path
                       d={c.mapPath}
                       fill={colorForMetricValue(metricValue(c, mapMetric), metricMax)}
+                      fillOpacity={!districtFilter || isSelected ? 1 : 0.3}
                       stroke={isSelected ? '#ffffff' : isHovered ? '#00e699' : '#091126'}
                       strokeWidth={isSelected ? '2.5' : isHovered ? '2' : '1'}
                       className="transition-colors hover:brightness-110"
