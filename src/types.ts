@@ -20,16 +20,33 @@ export interface DemoAccount {
   department: string;
 }
 
+export type CarbonProjectCategory = '林业碳汇' | '海洋蓝碳' | '湿地草地' | '退耕还林';
+
+export type CarbonProjectStatus = 'active' | 'verifying' | 'trading';
+
 export interface CarbonProject {
   id: string;
   name: string;
   location: string;
-  category: '林业碳汇' | '海洋蓝碳' | '湿地草地' | '退耕还林';
+  category: CarbonProjectCategory;
   areaHectares: number;
   annualCO2Sequestration: number; // in tonnes
   ndvIndex: number;
-  status: 'active' | 'verifying' | 'trading';
+  status: CarbonProjectStatus;
   updateTime: string;
+}
+
+/** 总览看板项目分类筛选选项：value 为 'all' 或生态类型，count 为该分类当前项目数，均由项目清单推导 */
+export interface ProjectCategoryOption {
+  value: 'all' | CarbonProjectCategory;
+  label: string;
+  count: number;
+}
+
+/** 项目资产状态展示元数据：文案与配色类名同源维护，避免各处写死分支 */
+export interface ProjectStatusMeta {
+  label: string;
+  className: string;
 }
 
 export interface RealtimeTelemetry {

@@ -1,4 +1,4 @@
-import { CarbonPriceRecord, CarbonProject, DemoAccount, EcosystemCarbonStockLayer, HourlyFluxPoint, HourlyFluxSummary, ProjectListSummary, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
+import { CarbonPriceRecord, CarbonProject, CarbonProjectCategory, CarbonProjectStatus, DemoAccount, EcosystemCarbonStockLayer, HourlyFluxPoint, HourlyFluxSummary, ProjectCategoryOption, ProjectListSummary, ProjectStatusMeta, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
 
 /** 24 小时涡度通量（NEE）逐小时通量：日间 6–18 时光合吸收为负、夜间呼吸释放为正，与总览看板曲线原公式一致 */
 export function calcHourlyFlux(hour: number): number {
@@ -25,6 +25,38 @@ export function summarizeProjects(projects: CarbonProject[]): ProjectListSummary
     totalAnnualSequestration,
     avgNdvi,
   };
+}
+
+// 项目生态类型规范顺序：筛选按钮按此排列，未在清单中出现的类型不展示、新增类型自动出现
+export const PROJECT_CATEGORY_ORDER: CarbonProjectCategory[] = ['林业碳汇', '海洋蓝碳', '湿地草地', '退耕还林'];
+
+/** 项目分类筛选选项：全部项目置首，其余按规范顺序只列当前清单中实际存在的类型，条数由清单推导 */
+export function buildProjectCategoryOptions(projects: CarbonProject[]): ProjectCategoryOption[] {
+  return [
+    { value: 'all', label: '全部项目', count: projects.length },
+    ...PROJECT_CATEGORY_ORDER.filter((category) =>
+      projects.some((project) => project.category === category),
+    ).map((category) => ({
+      value: category,
+      label: category,
+      count: projects.filter((project) => project.category === category).length,
+    })),
+  ];
+}
+
+/** 项目资产状态展示元数据：状态文案与配色集中维护，清单行直接按状态取用 */
+export const PROJECT_STATUS_META: Record<CarbonProjectStatus, ProjectStatusMeta> = {
+  trading: { label: '挂牌交易中', className: 'text-emerald-400 font-medium' },
+  verifying: { label: '第三方核证中', className: 'text-amber-400 font-medium' },
+  active: { label: '遥感在轨监测', className: 'text-teal-300 font-medium' },
+};
+
+/** 在管样地覆盖说明：样地简称取各项目所在地分隔符后一段并去重，随项目清单增减自动更新 */
+export function buildProjectCoverageLabel(projects: CarbonProject[]): string {
+  const sites = Array.from(
+    new Set(projects.map((project) => project.location.split('·').pop()?.trim() ?? project.location)),
+  );
+  return sites.length ? `覆盖${sites.join('、')}样地` : '暂无在管样地';
 }
 
 /** 24 小时通量序列（0–23 时整点） */

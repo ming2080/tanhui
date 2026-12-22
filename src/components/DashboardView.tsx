@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { UserRole, CarbonProject } from '../types';
-import { CARBON_PROJECTS, INITIAL_TELEMETRY, METHODOLOGY_STANDARDS, buildHourlyFluxSeries, summarizeHourlyFlux, summarizeProjects } from '../data/carbonData';
+import { CARBON_PROJECTS, INITIAL_TELEMETRY, PROJECT_STATUS_META, buildHourlyFluxSeries, buildProjectCategoryOptions, buildProjectCoverageLabel, summarizeHourlyFlux, summarizeProjects } from '../data/carbonData';
 import {
   TreePine,
   LogOut,
@@ -68,6 +68,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
 
   // 项目清单筛选汇总：随分类与搜索实时变化
   const projectSummary = useMemo(() => summarizeProjects(filteredProjects), [filteredProjects]);
+
+  // 分类筛选选项与覆盖说明由当前项目清单推导，新增类型/样地自动出现
+  const categoryOptions = useMemo(() => buildProjectCategoryOptions(projects), [projects]);
+  const coverageLabel = useMemo(() => buildProjectCoverageLabel(projects), [projects]);
 
   // Draw 24-Hour Carbon Flux Dynamic Chart on Canvas
   useEffect(() => {
@@ -227,7 +231,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
               {totalManagedArea.toLocaleString()} <span className="text-xs font-sans text-slate-400">公顷</span>
             </div>
             <div className="text-[11px] text-slate-400 mt-2">
-              覆盖塞罕坝、胶州湾、若尔盖样地
+              {coverageLabel}
             </div>
           </div>
 
@@ -317,17 +321,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
             <div className="flex flex-wrap items-center gap-2.5">
               {/* Category Segmented Buttons */}
               <div className="flex items-center gap-1 p-1 bg-slate-950 rounded-lg border border-slate-800 text-xs">
-                {['all', '林业碳汇', '海洋蓝碳', '湿地草地'].map((cat) => (
+                {categoryOptions.map((option) => (
                   <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
+                    key={option.value}
+                    onClick={() => setSelectedCategory(option.value)}
                     className={`px-2.5 py-1 rounded-md transition-colors ${
-                      selectedCategory === cat
+                      selectedCategory === option.value
                         ? 'bg-emerald-600 text-white font-medium'
                         : 'text-slate-400 hover:text-white'
                     }`}
                   >
-                    {cat === 'all' ? '全部项目' : cat}
+                    {option.label}
+                    <span className="ml-1 font-mono tabular-nums opacity-75">{option.count}</span>
                   </button>
                 ))}
               </div>
@@ -400,16 +405,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
                         {project.ndvIndex}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="text-xs">
-                          {project.status === 'trading' && (
-                            <span className="text-emerald-400 font-medium">挂牌交易中</span>
-                          )}
-                          {project.status === 'verifying' && (
-                            <span className="text-amber-400 font-medium">第三方核证中</span>
-                          )}
-                          {project.status === 'active' && (
-                            <span className="text-teal-300 font-medium">遥感在轨监测</span>
-                          )}
+                        <span className={`text-xs ${PROJECT_STATUS_META[project.status].className}`}>
+                          {PROJECT_STATUS_META[project.status].label}
                         </span>
                       </td>
                       <td className="py-3.5 px-4 text-right">
