@@ -582,3 +582,18 @@ export interface AuthModalConfig {
     sections: TermsSection[];
   };
 }
+
+/** 模块详情-碳汇价值测算树种选项：下拉文案与年固碳系数同源维护 */
+export interface TreeSpeciesOption {
+  value: string;
+  label: string;
+  growthFactor: number; // 吨 CO₂e / 公顷·年
+}
+
+/** 模块详情-碳汇价值测算结果：年固碳量与年度现值由同一组输入推导 */
+export interface CarbonValueEstimate {
+  growthFactor: number;
+  annualCO2: number;
+  annualValue: number;
+  unitPriceUsed: number;
+}

@@ -1,6 +1,12 @@
 import React, { useState } from 'react';
 import { PortalModule } from '../data/portalModules';
 import {
+  CARBON_CALC_DEFAULTS,
+  TREE_SPECIES_OPTIONS,
+  estimateCarbonValue,
+  findTreeSpecies,
+} from '../data/moduleDetailCalc';
+import {
   X,
   Globe,
   Code,
@@ -30,10 +36,10 @@ interface ModuleDetailModalProps {
 
 export const ModuleDetailModal: React.FC<ModuleDetailModalProps> = ({ module, onClose }) => {
   // Calculator state for value_calc
-  const [treeType, setTreeType] = useState('落叶松');
-  const [areaSize, setAreaSize] = useState('500');
-  const [forestAge, setForestAge] = useState('15');
-  const [carbonPrice, setCarbonPrice] = useState('78');
+  const [treeType, setTreeType] = useState<string>(CARBON_CALC_DEFAULTS.treeType);
+  const [areaSize, setAreaSize] = useState<string>(CARBON_CALC_DEFAULTS.areaSize);
+  const [forestAge, setForestAge] = useState<string>(CARBON_CALC_DEFAULTS.forestAge);
+  const [carbonPrice, setCarbonPrice] = useState<string>(CARBON_CALC_DEFAULTS.carbonPrice);
 
   // Trade action state for trading
   const [tradeQuantity, setTradeQuantity] = useState('1000');
@@ -47,9 +53,10 @@ export const ModuleDetailModal: React.FC<ModuleDetailModalProps> = ({ module, on
 
   // Calculation formula simulation
   const numericArea = parseFloat(areaSize) || 0;
-  const growthFactor = treeType === '落叶松' ? 4.2 : treeType === '红松' ? 5.1 : 3.8;
-  const estimatedAnnualCO2 = Math.round(numericArea * growthFactor);
-  const estimatedValue = Math.round(estimatedAnnualCO2 * (parseFloat(carbonPrice) || 78));
+  const estimate = estimateCarbonValue(treeType, numericArea, parseFloat(carbonPrice));
+  const estimatedAnnualCO2 = estimate.annualCO2;
+  const estimatedValue = estimate.annualValue;
+  const selectedSpeciesLabel = findTreeSpecies(treeType)?.label ?? treeType;
 
   const handleSimulateTrade = (type: 'buy' | 'sell') => {
     setTradeSuccessToast(`已成功发起 ${type === 'buy' ? '认购' : '挂牌'} ${tradeQuantity} 吨 CCER 申请！`);
@@ -163,10 +170,11 @@ export const ModuleDetailModal: React.FC<ModuleDetailModalProps> = ({ module, on
                   onChange={(e) => setTreeType(e.target.value)}
                   className="w-full px-2.5 py-2 bg-slate-900 border border-slate-700 rounded-lg text-white"
                 >
-                  <option value="落叶松">华北落叶松</option>
-                  <option value="红松">红松人工林</option>
-                  <option value="桦木">白桦天然次生林</option>
-                  <option value="杨树">速生杨防护林</option>
+                  {TREE_SPECIES_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -218,6 +226,11 @@ export const ModuleDetailModal: React.FC<ModuleDetailModalProps> = ({ module, on
                 </span>
                 <div className="text-[10px] text-emerald-400 mt-1">支持直接申请绿色碳汇抵押贷款</div>
               </div>
+            </div>
+            <div className="text-[11px] text-slate-400">
+              测算依据：{selectedSpeciesLabel}年固碳系数 {estimate.growthFactor} 吨/公顷·年
+              {' · '}林分平均树龄 {parseFloat(forestAge) || 0} 年
+              {' · '}按 {estimate.unitPriceUsed} 元/t 计价
             </div>
           </div>
         );
