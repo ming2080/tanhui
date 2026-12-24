@@ -44,6 +44,8 @@ import {
   calcSupplySummary,
   calcTradingSummary,
 } from '../data/tradingData';
+import { buildDistrictOptions, buildIdentityOptions, buildYearOptions } from '../data/tradingFilters';
+import { TradingFilterSelect } from './TradingFilterSelect';
 
 /** 统计摘要小卡片：标签 + 由记录数据实时计算的数值 */
 function SummaryStat({ label, value, unit }: { label: string; value: string; unit?: string }) {
@@ -476,7 +478,7 @@ export const TradingSystemView: React.FC<TradingSystemViewProps> = ({
   const filteredRecords = useMemo(() => {
     return records.filter((r) => {
       if (filterDistrict !== 'all' && !r.district.includes(filterDistrict)) return false;
-      if (filterIdentity !== 'all' && r.identity !== filterIdentity) return false;
+      if (filterIdentity !== 'all' && !r.identity.includes(filterIdentity)) return false;
       if (filterName && !r.enterpriseName.includes(filterName)) return false;
       return true;
     });
@@ -525,6 +527,17 @@ export const TradingSystemView: React.FC<TradingSystemViewProps> = ({
   const enterpriseSummary = useMemo(() => calcEnterpriseSummary(records), [records]);
   const supplySummary = useMemo(() => calcSupplySummary(supplyRecords), [supplyRecords]);
   const demandSummary = useMemo(() => calcDemandSummary(demandRecords), [demandRecords]);
+
+  // 筛选下拉选项由当前记录推导：新增/删除记录后自动增减并更新条数
+  const tradeSupplyDistrictOptions = useMemo(() => buildDistrictOptions(tradingRecords.map((r) => r.supplyDistrict)), [tradingRecords]);
+  const tradeDemandDistrictOptions = useMemo(() => buildDistrictOptions(tradingRecords.map((r) => r.demandDistrict)), [tradingRecords]);
+  const tradeYearOptions = useMemo(() => buildYearOptions(tradingRecords.map((r) => r.year)), [tradingRecords]);
+  const enterpriseDistrictOptions = useMemo(() => buildDistrictOptions(records.map((r) => r.district)), [records]);
+  const identityOptions = useMemo(() => buildIdentityOptions(records.map((r) => r.identity)), [records]);
+  const supplyDistrictOptions = useMemo(() => buildDistrictOptions(supplyRecords.map((r) => r.district)), [supplyRecords]);
+  const supplyYearOptions = useMemo(() => buildYearOptions(supplyRecords.map((r) => r.year)), [supplyRecords]);
+  const demandDistrictOptions = useMemo(() => buildDistrictOptions(demandRecords.map((r) => r.district)), [demandRecords]);
+  const demandYearOptions = useMemo(() => buildYearOptions(demandRecords.map((r) => r.year)), [demandRecords]);
 
   return (
     <div className="min-h-screen bg-[#040e09] text-slate-100 flex flex-col font-sans select-none relative overflow-x-hidden">
@@ -729,25 +742,7 @@ export const TradingSystemView: React.FC<TradingSystemViewProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 items-end">
                 {/* 供应方: 所属行政区划 */}
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">供应方: 所属行政区划</label>
-                  <select
-                    value={filterTradeSupplyDistrict}
-                    onChange={(e) => {
-                      setFilterTradeSupplyDistrict(e.target.value);
-                      setTradePage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="肥西县">合肥市 肥西县</option>
-                    <option value="庐阳区">合肥市 庐阳区</option>
-                    <option value="肥东县">合肥市 肥东县</option>
-                    <option value="高新区">合肥市 高新区</option>
-                    <option value="蜀山区">合肥市 蜀山区</option>
-                    <option value="滨湖新区">合肥市 滨湖新区</option>
-                  </select>
-                </div>
+                <TradingFilterSelect label="供应方: 所属行政区划" value={filterTradeSupplyDistrict} options={tradeSupplyDistrictOptions} onChange={(v) => { setFilterTradeSupplyDistrict(v); setTradePage(1); }} />
 
                 {/* 供应方: 企业名称 */}
                 <div>
@@ -765,25 +760,7 @@ export const TradingSystemView: React.FC<TradingSystemViewProps> = ({
                 </div>
 
                 {/* 需求方: 所属行政区划 */}
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">需求方: 所属行政区划</label>
-                  <select
-                    value={filterTradeDemandDistrict}
-                    onChange={(e) => {
-                      setFilterTradeDemandDistrict(e.target.value);
-                      setTradePage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="肥西县">合肥市 肥西县</option>
-                    <option value="庐阳区">合肥市 庐阳区</option>
-                    <option value="肥东县">合肥市 肥东县</option>
-                    <option value="高新区">合肥市 高新区</option>
-                    <option value="蜀山区">合肥市 蜀山区</option>
-                    <option value="滨湖新区">合肥市 滨湖新区</option>
-                  </select>
-                </div>
+                <TradingFilterSelect label="需求方: 所属行政区划" value={filterTradeDemandDistrict} options={tradeDemandDistrictOptions} onChange={(v) => { setFilterTradeDemandDistrict(v); setTradePage(1); }} />
 
                 {/* 需求方: 企业名称 */}
                 <div>
@@ -801,23 +778,7 @@ export const TradingSystemView: React.FC<TradingSystemViewProps> = ({
                 </div>
 
                 {/* 年份 */}
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">年份</label>
-                  <select
-                    value={filterTradeYear}
-                    onChange={(e) => {
-                      setFilterTradeYear(e.target.value);
-                      setTradePage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
-                    <option value="2023">2023</option>
-                  </select>
-                </div>
+                <TradingFilterSelect label="年份" value={filterTradeYear} options={tradeYearOptions} onChange={(v) => { setFilterTradeYear(v); setTradePage(1); }} />
 
                 {/* 交易单价 */}
                 <div>
@@ -1054,40 +1015,8 @@ export const TradingSystemView: React.FC<TradingSystemViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">所属行政区划</label>
-                  <select
-                    value={filterDistrict}
-                    onChange={(e) => {
-                      setFilterDistrict(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="肥西县">合肥市 肥西县</option>
-                    <option value="庐阳区">合肥市 庐阳区</option>
-                    <option value="肥东县">合肥市 肥东县</option>
-                    <option value="高新区">合肥市 高新区</option>
-                    <option value="蜀山区">合肥市 蜀山区</option>
-                    <option value="包河区">合肥市 包河区</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">主体身份</label>
-                  <select
-                    value={filterIdentity}
-                    onChange={(e) => {
-                      setFilterIdentity(e.target.value);
-                      setCurrentPage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="出让">出让方</option>
-                    <option value="受让">受让方</option>
-                  </select>
-                </div>
+                <TradingFilterSelect label="所属行政区划" value={filterDistrict} options={enterpriseDistrictOptions} onChange={(v) => { setFilterDistrict(v); setCurrentPage(1); }} />
+                <TradingFilterSelect label="主体身份" value={filterIdentity} options={identityOptions} onChange={(v) => { setFilterIdentity(v); setCurrentPage(1); }} />
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1 font-medium font-mono">企业名称</label>
                   <input
@@ -1293,40 +1222,8 @@ export const TradingSystemView: React.FC<TradingSystemViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">所属行政区划</label>
-                  <select
-                    value={filterSupplyDistrict}
-                    onChange={(e) => {
-                      setFilterSupplyDistrict(e.target.value);
-                      setSupplyPage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="肥西县">合肥市 肥西县</option>
-                    <option value="庐阳区">合肥市 庐阳区</option>
-                    <option value="肥东县">合肥市 肥东县</option>
-                    <option value="高新区">合肥市 高新区</option>
-                    <option value="包河区">合肥市 包河区</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">年份</label>
-                  <select
-                    value={filterSupplyYear}
-                    onChange={(e) => {
-                      setFilterSupplyYear(e.target.value);
-                      setSupplyPage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
-                  </select>
-                </div>
+                <TradingFilterSelect label="所属行政区划" value={filterSupplyDistrict} options={supplyDistrictOptions} onChange={(v) => { setFilterSupplyDistrict(v); setSupplyPage(1); }} />
+                <TradingFilterSelect label="年份" value={filterSupplyYear} options={supplyYearOptions} onChange={(v) => { setFilterSupplyYear(v); setSupplyPage(1); }} />
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1 font-medium">供应企业名称</label>
                   <input
@@ -1526,40 +1423,8 @@ export const TradingSystemView: React.FC<TradingSystemViewProps> = ({
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">所属行政区划</label>
-                  <select
-                    value={filterDemandDistrict}
-                    onChange={(e) => {
-                      setFilterDemandDistrict(e.target.value);
-                      setDemandPage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="肥西县">合肥市 肥西县</option>
-                    <option value="庐阳区">合肥市 庐阳区</option>
-                    <option value="肥东县">合肥市 肥东县</option>
-                    <option value="高新区">合肥市 高新区</option>
-                    <option value="包河区">合肥市 包河区</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-[11px] text-slate-400 mb-1 font-medium">年份</label>
-                  <select
-                    value={filterDemandYear}
-                    onChange={(e) => {
-                      setFilterDemandYear(e.target.value);
-                      setDemandPage(1);
-                    }}
-                    className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                  >
-                    <option value="all">请选择</option>
-                    <option value="2026">2026</option>
-                    <option value="2025">2025</option>
-                    <option value="2024">2024</option>
-                  </select>
-                </div>
+                <TradingFilterSelect label="所属行政区划" value={filterDemandDistrict} options={demandDistrictOptions} onChange={(v) => { setFilterDemandDistrict(v); setDemandPage(1); }} />
+                <TradingFilterSelect label="年份" value={filterDemandYear} options={demandYearOptions} onChange={(v) => { setFilterDemandYear(v); setDemandPage(1); }} />
                 <div>
                   <label className="block text-[11px] text-slate-400 mb-1 font-medium">需求企业名称</label>
                   <input

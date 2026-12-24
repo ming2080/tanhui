@@ -290,6 +290,13 @@ export interface DemandSummary {
   tradeRate: number; // %
 }
 
+/** 碳汇交易系统筛选下拉选项：值、文案与当前记录条数均由记录推导 */
+export interface TradingFilterOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
 /** 碳达峰管控各地市进度排名记录 */
 export interface PeakControlRankingItem {
   rank: number;

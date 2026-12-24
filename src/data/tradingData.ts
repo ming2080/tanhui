@@ -96,3 +96,20 @@ export function calcDemandSummary(records: DemandRecord[]): DemandSummary {
   const tradeRate = totalDemandVolume > 0 ? (totalTradedVolume / totalDemandVolume) * 100 : 0;
   return { demandCount, totalDemandVolume, totalTradedVolume, tradeRate };
 }
+
+/** 区划规范顺序：筛选选项按此排列，记录中没有的区划不再出现，新增区划排在后面 */
+export const TRADING_DISTRICT_ORDER: string[] = [
+  '合肥市 肥西县',
+  '合肥市 庐阳区',
+  '合肥市 肥东县',
+  '合肥市 高新区',
+  '合肥市 蜀山区',
+  '合肥市 滨湖新区',
+  '合肥市 包河区',
+];
+
+/** 主体身份词表：记录里“出让/受让”与表单里“出让方/受让方”共用同一筛选值 */
+export const TRADING_IDENTITY_VOCAB: { value: string; label: string }[] = [
+  { value: '出让', label: '出让方' },
+  { value: '受让', label: '受让方' },
+];
