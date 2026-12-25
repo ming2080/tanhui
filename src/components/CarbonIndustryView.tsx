@@ -43,7 +43,16 @@ import {
   FileText,
   BadgeCheck,
 } from 'lucide-react';
-import { CityPeakData, MonthlyEmission, PeakControlRankingItem } from '../types';
+import { CityPeakData, MonthlyEmission, NeutralEnterpriseRecord, PeakControlRankingItem } from '../types';
+import {
+  buildNeutralDistrictOptions,
+  calcNeutralSummary,
+  filterNeutralEnterprises,
+  paginateNeutralEnterprises,
+} from '../data/neutralAnalysis';
+import { NeutralPagination } from './NeutralPagination';
+
+export type { NeutralEnterpriseRecord };
 import {
   CITY_PEAK_DATA,
   FORESTRY_PEAK_PROJECTS_BY_CITY,
@@ -117,30 +126,6 @@ export const FORESTRY_PEAK_TREND: PeakTrendPoint[] = [
   { year: '26-11', monthName: '2026年11月', value: 0, stage: '未到期', policy: '四季度国有林场碳汇试点期末核查 (尚未到来)', forestCoverage: '33.7%', isPending: true },
   { year: '26-12', monthName: '2026年12月', value: 0, stage: '未到期', policy: '全省2026年度双碳综合履约与清缴评估 (尚未到来)', forestCoverage: '33.8%', isPending: true },
 ];
-
-export interface NeutralEnterpriseRecord {
-  id: number;
-  date: string;
-  enterpriseName: string;
-  shortName: string;
-  district: string;
-  districtDetail?: string; // 截图: '合肥市 包河区'
-  contactPerson?: string; // 截图: '陈健仁'
-  contactPhone?: string; // 截图: '138****4444'
-  detailedAddress?: string; // 截图: '合肥市包河区XXXXXXXX'
-  enterpriseIntro?: string; // 截图: 多行企业简介
-  industry: string;
-  carbonEmission: number; // 万吨
-  neutralizedAmount: number; // 万吨
-  progress: number; // %
-  investment: number; // 万元
-  startTime: string;
-  endTime: string;
-  projectType: string;
-  verifier: string;
-  status: '超前中和' | '达标在控' | '重点盯防';
-  forestOffsetHectares: number; // 亩
-}
 
 export const NEUTRAL_ENTERPRISE_DATA: NeutralEnterpriseRecord[] = [
   {
@@ -533,7 +518,6 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
   const [neutralDateRange, setNeutralDateRange] = useState<string>('2026-10-01 ~ 2026-11-11');
   const [neutralPage, setNeutralPage] = useState<number>(1);
   const [neutralPageSize, setNeutralPageSize] = useState<number>(10);
-  const [neutralJumpPage, setNeutralJumpPage] = useState<string>('');
   const [selectedRecordDetail, setSelectedRecordDetail] = useState<NeutralEnterpriseRecord | null>(null);
   const [isSyncingData, setIsSyncingData] = useState<boolean>(false);
   const [syncToastMessage, setSyncToastMessage] = useState<string | null>(null);
@@ -1852,44 +1836,21 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
 
   // ================= 碳中和分析页面渲染 (严格匹配截图: 筛选搜索 + 数据列表 + 近期时间 + 统一暗色科技背景) =================
   const renderNeutralAnalysisView = () => {
-    // 动态过滤企业数据
-    const filteredEnterprises = NEUTRAL_ENTERPRISE_DATA.filter((item) => {
-      // 1. 行政区划筛选
-      if (neutralDistrict !== 'all' && item.district !== neutralDistrict) {
-        return false;
-      }
-      // 2. 企业名称模糊检索
-      if (
-        neutralEnterpriseSearch.trim() &&
-        !item.enterpriseName.toLowerCase().includes(neutralEnterpriseSearch.trim().toLowerCase()) &&
-        !item.shortName.toLowerCase().includes(neutralEnterpriseSearch.trim().toLowerCase())
-      ) {
-        return false;
-      }
-      // 3. 中和进度下限
-      if (neutralProgressMin !== '' && !isNaN(Number(neutralProgressMin))) {
-        if (item.progress < Number(neutralProgressMin)) return false;
-      }
-      // 4. 中和进度上限
-      if (neutralProgressMax !== '' && !isNaN(Number(neutralProgressMax))) {
-        if (item.progress > Number(neutralProgressMax)) return false;
-      }
-      return true;
+    // 筛选、汇总与分页均由当前记录推导：总条数随筛选结果变化，不再写死 2000 条并循环复用记录凑页
+    const filteredEnterprises = filterNeutralEnterprises(NEUTRAL_ENTERPRISE_DATA, {
+      district: neutralDistrict,
+      search: neutralEnterpriseSearch,
+      progressMin: neutralProgressMin,
+      progressMax: neutralProgressMax,
     });
-
-    const totalItems = 2000; // 遵循截图 "共 2000 条数据" 展示
-    const totalPages = Math.ceil(totalItems / neutralPageSize);
-    
-    // 当前页数据切片 (数据循环复用支持分页演示)
-    const startIndex = (neutralPage - 1) * neutralPageSize;
-    const paginatedItems = Array.from({ length: Math.min(neutralPageSize, filteredEnterprises.length) }).map((_, idx) => {
-      const dataIdx = (startIndex + idx) % filteredEnterprises.length;
-      const baseItem = filteredEnterprises[dataIdx] || NEUTRAL_ENTERPRISE_DATA[0];
-      return {
-        ...baseItem,
-        displayId: startIndex + idx + 1,
-      };
-    });
+    const neutralSummary = calcNeutralSummary(filteredEnterprises);
+    const neutralDistrictOptions = buildNeutralDistrictOptions(NEUTRAL_ENTERPRISE_DATA);
+    const {
+      totalItems,
+      totalPages,
+      currentPage: neutralCurrentPage,
+      items: paginatedItems,
+    } = paginateNeutralEnterprises(filteredEnterprises, neutralPage, neutralPageSize);
 
     // 搜索与重置处理
     const handleReset = () => {
@@ -1915,15 +1876,6 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
     const handleExport = () => {
       setSyncToastMessage(`已生成《2026年度安徽省企业碳中和与林业碳汇核销台账_${new Date().toISOString().slice(0, 10)}.xlsx》并已准备下载`);
       setTimeout(() => setSyncToastMessage(null), 3500);
-    };
-
-    // 页码跳转
-    const handleJumpPage = () => {
-      const p = parseInt(neutralJumpPage, 10);
-      if (!isNaN(p) && p >= 1 && p <= totalPages) {
-        setNeutralPage(p);
-        setNeutralJumpPage('');
-      }
     };
 
     return (
@@ -1970,23 +1922,12 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                   }}
                   className="w-full bg-[#060c1d] border border-[#18284c] rounded-md px-3 py-1.5 text-slate-200 text-xs outline-hidden focus:border-[#00c88c] transition-colors cursor-pointer appearance-none pr-8"
                 >
-                  <option value="all">请选择</option>
-                  <option value="合肥市">合肥市</option>
-                  <option value="芜湖市">芜湖市</option>
-                  <option value="马鞍山市">马鞍山市</option>
-                  <option value="铜陵市">铜陵市</option>
-                  <option value="淮南市">淮南市</option>
-                  <option value="淮北市">淮北市</option>
-                  <option value="滁州市">滁州市</option>
-                  <option value="安庆市">安庆市</option>
-                  <option value="黄山市">黄山市</option>
-                  <option value="阜阳市">阜阳市</option>
-                  <option value="宿州市">宿州市</option>
-                  <option value="六安市">六安市</option>
-                  <option value="亳州市">亳州市</option>
-                  <option value="池州市">池州市</option>
-                  <option value="宣城市">宣城市</option>
-                  <option value="蚌埠市">蚌埠市</option>
+                  <option value="all">请选择（{NEUTRAL_ENTERPRISE_DATA.length}）</option>
+                  {neutralDistrictOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}（{option.count}）
+                    </option>
+                  ))}
                 </select>
                 <ChevronRight className="w-3.5 h-3.5 text-slate-400 absolute right-2.5 top-1/2 -translate-y-1/2 rotate-90 pointer-events-none" />
               </div>
@@ -2011,7 +1952,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                 {neutralEnterpriseSearch && (
                   <button
                     type="button"
-                    onClick={() => setNeutralEnterpriseSearch('')}
+                    onClick={() => { setNeutralEnterpriseSearch(''); setNeutralPage(1); }}
                     className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
                   >
                     <X className="w-3 h-3" />
@@ -2135,7 +2076,7 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
             </div>
             <div className="flex items-center gap-2 text-xs font-mono text-slate-400">
               <span>全省林业碳汇累计中和率:</span>
-              <span className="text-[#00e699] font-bold">78.4%</span>
+              <span className="text-[#00e699] font-bold">{neutralSummary.neutralRate.toFixed(1)}%</span>
             </div>
           </div>
 
@@ -2157,6 +2098,13 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#18284c]/60 font-mono">
+                {paginatedItems.length === 0 && (
+                  <tr>
+                    <td colSpan={10} className="py-8 px-3 text-center text-slate-400 font-sans">
+                      当前筛选条件下暂无企业记录
+                    </td>
+                  </tr>
+                )}
                 {paginatedItems.map((row) => {
                   const isHighProgress = row.progress >= 85;
                   const isMediumProgress = row.progress >= 70 && row.progress < 85;
@@ -2247,108 +2195,18 @@ export const CarbonIndustryView: React.FC<CarbonIndustryViewProps> = ({
             </table>
           </div>
 
-          {/* ===================== 表格底部综合分页控件 (严格匹配截图布局) ===================== */}
-          <div className="mt-4 pt-3 border-t border-[#18284c] flex flex-wrap items-center justify-between gap-3 text-xs text-slate-400 font-sans">
-            {/* 左侧条数统计与单页容量切换 */}
-            <div className="flex items-center gap-2">
-              <span>共 <strong className="text-emerald-400 font-mono font-bold">{totalItems.toLocaleString()}</strong> 条数据</span>
-              <span className="flex items-center gap-1 text-slate-400">
-                每页
-                <select
-                  aria-label="每页显示条数"
-                  value={neutralPageSize}
-                  onChange={(e) => {
-                    setNeutralPageSize(Number(e.target.value));
-                    setNeutralPage(1);
-                  }}
-                  className="bg-[#060c1d] border border-[#18284c] rounded px-1.5 py-0.5 text-slate-200 font-mono text-xs outline-hidden cursor-pointer"
-                >
-                  <option value={10}>10</option>
-                  <option value={20}>20</option>
-                  <option value={50}>50</option>
-                  <option value={100}>100</option>
-                </select>
-                条
-              </span>
-            </div>
-
-            {/* 右侧数字分页与跳转按钮组 */}
-            <div className="flex items-center gap-1.5">
-              {/* 上一页 */}
-              <button
-                type="button"
-                onClick={() => setNeutralPage((p) => Math.max(1, p - 1))}
-                disabled={neutralPage === 1}
-                className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] hover:bg-[#0c1833] disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                title="上一页"
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-              </button>
-
-              {/* 页码按钮组: 1, 2, 3, 4, 5 ... 20 */}
-              {[1, 2, 3, 4, 5].map((num) => (
-                <button
-                  key={num}
-                  type="button"
-                  onClick={() => setNeutralPage(num)}
-                  className={`w-7 h-7 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                    neutralPage === num
-                      ? 'bg-[#00c88c] text-slate-950 font-bold shadow-xs'
-                      : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:bg-[#0c1833] hover:border-emerald-600'
-                  }`}
-                >
-                  {num}
-                </button>
-              ))}
-
-              <span className="px-1 text-slate-500 font-mono">...</span>
-
-              {/* 尾页 20 */}
-              <button
-                type="button"
-                onClick={() => setNeutralPage(20)}
-                className={`w-7 h-7 rounded text-xs font-mono font-medium transition-all cursor-pointer ${
-                  neutralPage === 20
-                    ? 'bg-[#00c88c] text-slate-950 font-bold shadow-xs'
-                    : 'border border-[#18284c] bg-[#060c1d] text-slate-300 hover:bg-[#0c1833] hover:border-emerald-600'
-                }`}
-              >
-                20
-              </button>
-
-              {/* 下一页 */}
-              <button
-                type="button"
-                onClick={() => setNeutralPage((p) => Math.min(totalPages, p + 1))}
-                disabled={neutralPage === totalPages}
-                className="w-7 h-7 rounded border border-[#18284c] bg-[#060c1d] hover:bg-[#0c1833] disabled:opacity-40 disabled:cursor-not-allowed text-slate-300 flex items-center justify-center transition-colors cursor-pointer"
-                title="下一页"
-              >
-                <ChevronRight className="w-3.5 h-3.5" />
-              </button>
-
-              {/* 跳转输入 */}
-              <div className="flex items-center gap-1.5 ml-2">
-                <span>跳转</span>
-                <input
-                  type="text"
-                  value={neutralJumpPage}
-                  onChange={(e) => setNeutralJumpPage(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleJumpPage()}
-                  placeholder={String(neutralPage)}
-                  className="w-10 h-7 bg-[#060c1d] border border-[#18284c] rounded text-center text-slate-200 font-mono text-xs outline-hidden focus:border-[#00c88c]"
-                />
-                <span>页</span>
-                <button
-                  type="button"
-                  onClick={handleJumpPage}
-                  className="px-2 h-7 bg-[#060c1d] hover:bg-[#0c1833] border border-[#18284c] text-slate-300 rounded text-xs transition-colors cursor-pointer"
-                >
-                  确定
-                </button>
-              </div>
-            </div>
-          </div>
+          {/* 表格底部综合分页控件：总条数、页码窗口与尾页由筛选结果推导 */}
+          <NeutralPagination
+            totalItems={totalItems}
+            totalPages={totalPages}
+            currentPage={neutralCurrentPage}
+            pageSize={neutralPageSize}
+            onPageChange={setNeutralPage}
+            onPageSizeChange={(size) => {
+              setNeutralPageSize(size);
+              setNeutralPage(1);
+            }}
+          />
         </div>
 
         {/* ===================== 查看详情弹窗 (企业中和与林业碳汇核销明细卡) ===================== */}

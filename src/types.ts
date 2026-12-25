@@ -604,3 +604,59 @@ export interface CarbonValueEstimate {
   annualValue: number;
   unitPriceUsed: number;
 }
+
+/** 碳达峰管控-碳中和分析企业记录：筛选、汇总与分页均由该记录清单推导 */
+export interface NeutralEnterpriseRecord {
+  id: number;
+  date: string;
+  enterpriseName: string;
+  shortName: string;
+  district: string;
+  districtDetail?: string;
+  contactPerson?: string;
+  contactPhone?: string;
+  detailedAddress?: string;
+  enterpriseIntro?: string;
+  industry: string;
+  carbonEmission: number; // 万吨
+  neutralizedAmount: number; // 万吨
+  progress: number; // %
+  investment: number; // 万元
+  startTime: string;
+  endTime: string;
+  projectType: string;
+  verifier: string;
+  status: '超前中和' | '达标在控' | '重点盯防';
+  forestOffsetHectares: number; // 亩
+}
+
+/** 碳中和分析筛选条件：区划、企业名称与中和进度区间 */
+export interface NeutralEnterpriseFilter {
+  district: string; // 'all' 表示全部区划
+  search: string;
+  progressMin: string;
+  progressMax: string;
+}
+
+/** 碳中和分析区划下拉选项：条数由当前记录推导，无记录区划不出现 */
+export interface NeutralDistrictOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+/** 碳中和分析汇总：随筛选结果联动，累计中和率为中和量合计占排放量合计 */
+export interface NeutralAnalysisSummary {
+  totalItems: number;
+  totalEmission: number;
+  totalNeutralized: number;
+  neutralRate: number; // %，保留一位小数
+}
+
+/** 碳中和分析分页结果：当前页经夹取后切片，序号为筛选结果内全局序号 */
+export interface NeutralPageResult<T> {
+  totalItems: number;
+  totalPages: number;
+  currentPage: number;
+  items: Array<T & { displayId: number }>;
+}
