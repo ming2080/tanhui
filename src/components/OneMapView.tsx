@@ -30,7 +30,16 @@ import {
   Download,
 } from 'lucide-react';
 import { calcEmissionShare, PROVINCE_TOTAL_EMISSION } from '../data/carbonData';
-import type { EmissionCategory } from '../types';
+import {
+  buildLevelOptions,
+  buildTypeOptions,
+  filterSpatialFeatures,
+  SPATIAL_FEATURES,
+  summarizeSpatialFeatures,
+} from '../data/oneMapQuery';
+import { OneMapFilterSelect } from './OneMapFilterSelect';
+import { OneMapQuerySummaryBar } from './OneMapQuerySummaryBar';
+import type { EmissionCategory, SpatialFeature } from '../types';
 
 interface OneMapViewProps {
   onBackToPortal: () => void;
@@ -355,101 +364,6 @@ export const GOVERNANCE_TREND_DATA = [
   { year: 2030, reduction: 1140 },
 ];
 
-interface SpatialFeature {
-  id: number;
-  name: string;
-  level: string;
-  type: string;
-  location: string;
-  x: number; // percentage on map
-  y: number; // percentage on map
-  desc: string;
-  areaMu: number; // 万亩
-  ndvi: number;
-  annualCO2: number; // 吨
-}
-
-const INITIAL_FEATURES: SpatialFeature[] = [
-  {
-    id: 1,
-    name: '观湖亭',
-    level: '一级',
-    type: '湿地生态景观样地',
-    location: '合肥市 · 巢湖国家湿地公园',
-    x: 61,
-    y: 53,
-    desc: '环巢湖森林生态防护林带与水生植被碳库观测点',
-    areaMu: 12.8,
-    ndvi: 0.88,
-    annualCO2: 14200,
-  },
-  {
-    id: 2,
-    name: '芷岸花汀',
-    level: '一级',
-    type: '阔叶水源涵养林',
-    location: '六安市 · 大别山北麓森林样地',
-    x: 48,
-    y: 58,
-    desc: '淠河水源地高郁闭度落叶阔叶红松混交固碳区',
-    areaMu: 24.5,
-    ndvi: 0.91,
-    annualCO2: 28600,
-  },
-  {
-    id: 3,
-    name: '湿地遗址',
-    level: '一级',
-    type: '泥炭沼泽与泛区样地',
-    location: '蚌埠市 · 淮河水系生态廊道',
-    x: 58,
-    y: 33,
-    desc: '淮河中游湿地生态蓄水碳汇与草本沼泽监测区',
-    areaMu: 18.2,
-    ndvi: 0.84,
-    annualCO2: 19800,
-  },
-  {
-    id: 4,
-    name: '文化园',
-    level: '一级',
-    type: '近自然群落示范样地',
-    location: '芜湖市 · 鸠兹生态林斑',
-    x: 69,
-    y: 61,
-    desc: '沿江丘陵次生常绿落叶阔叶混交林生物量观测站',
-    areaMu: 15.6,
-    ndvi: 0.86,
-    annualCO2: 17500,
-  },
-  {
-    id: 5,
-    name: '百鸟滩',
-    level: '二级',
-    type: '湿地候鸟栖息水禽林',
-    location: '安庆市 · 菜子湖湿地自然保护区',
-    x: 52,
-    y: 71,
-    desc: '长江下游浅水湖泊湿地植被与滩涂蓝碳通量塔',
-    areaMu: 31.4,
-    ndvi: 0.89,
-    annualCO2: 34200,
-  },
-  {
-    id: 6,
-    name: '杨树林',
-    level: '二级',
-    type: '速生防护用材林',
-    location: '宿州市 · 黄河故道防风固沙林',
-    x: 56,
-    y: 19,
-    desc: '淮北平原农田防护林网与深根系速生杨高蓄积区',
-    areaMu: 22.0,
-    ndvi: 0.82,
-    annualCO2: 23100,
-  },
-];
-
 export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username, onNavigateToProjectDev }) => {
   // Top Tabs: 林业资源 | 碳储备 | 碳排放 (DEFAULT)
   const [activeTab, setActiveTab] = useState<'resource' | 'carbon_stock' | 'emission'>('emission');
@@ -495,13 +409,16 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
   const [hoveredCityIndex, setHoveredCityIndex] = useState<number | null>(null);
   const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
 
-  // Filter features based on search
-  const filteredFeatures = INITIAL_FEATURES.filter((f) => {
-    const matchesName = !featureNameInput || f.name.includes(featureNameInput);
-    const matchesDesc = !featureDescInput || f.desc.includes(featureDescInput);
-    const matchesLevel = levelSelect === 'all' || f.level === levelSelect;
-    return matchesName && matchesDesc && matchesLevel;
+  // 图层要素检索：名称、描述、等级与类型四条件由数据模块统一推导，选项条数与汇总随结果联动
+  const filteredFeatures = filterSpatialFeatures(SPATIAL_FEATURES, {
+    name: featureNameInput,
+    desc: featureDescInput,
+    level: levelSelect,
+    type: typeSelect,
   });
+  const levelOptions = buildLevelOptions(SPATIAL_FEATURES);
+  const typeOptions = buildTypeOptions(SPATIAL_FEATURES);
+  const querySummary = summarizeSpatialFeatures(filteredFeatures);
 
   const handleResetQuery = () => {
     setFeatureNameInput('');
@@ -832,7 +749,7 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
             </div>
 
             {/* Interactive Spatial Plot Markers on Map (When in Resource Mode) */}
-            {activeTab === 'resource' && INITIAL_FEATURES.map((feature) => {
+            {activeTab === 'resource' && filteredFeatures.map((feature) => {
               const isSelected = selectedFeature?.id === feature.id;
               return (
                 <div
@@ -2329,7 +2246,7 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
                     <div className="flex items-center gap-2">
                       <span className="font-bold text-white text-sm tracking-wide">图层要素检索</span>
                       <span className="text-[10px] font-mono text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded-full border border-emerald-800">
-                        {filteredFeatures.length} / {INITIAL_FEATURES.length}
+                        {filteredFeatures.length} / {SPATIAL_FEATURES.length}
                       </span>
                     </div>
                     <div className="text-[10px] text-slate-400">样地属性与空间坐标实时联动</div>
@@ -2369,6 +2286,35 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
                   )}
                 </div>
 
+                {/* Description Search Box */}
+                <div className="relative">
+                  <Search className="w-4 h-4 text-emerald-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={featureDescInput}
+                    onChange={(e) => setFeatureDescInput(e.target.value)}
+                    placeholder="按样地描述检索 (如: 湿地, 混交林)..."
+                    className="w-full pl-9 pr-8 py-2 bg-slate-950 border border-emerald-900/80 focus:border-emerald-500 rounded-xl text-white text-xs placeholder-slate-500 focus:outline-none transition-colors"
+                  />
+                  {featureDescInput && (
+                    <button
+                      type="button"
+                      onClick={() => setFeatureDescInput('')}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Type Filter Select: options and counts derived from feature list */}
+                <OneMapFilterSelect
+                  label="样地类型"
+                  value={typeSelect}
+                  options={typeOptions}
+                  onChange={setTypeSelect}
+                />
+
                 {/* Level Quick-Filter Pills */}
                 <div>
                   <div className="text-[10px] text-slate-400 mb-1 flex items-center justify-between">
@@ -2377,21 +2323,20 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
                   </div>
                   <div className="grid grid-cols-3 gap-1.5 text-xs">
                     {[
-                      { id: 'all', label: '全部等级' },
-                      { id: '一级', label: '一级核心样地' },
-                      { id: '二级', label: '二级扩展样地' },
+                      { value: 'all', label: '全部等级', count: SPATIAL_FEATURES.length },
+                      ...levelOptions,
                     ].map((lvl) => (
                       <button
-                        key={lvl.id}
+                        key={lvl.value}
                         type="button"
-                        onClick={() => setLevelSelect(lvl.id)}
+                        onClick={() => setLevelSelect(lvl.value)}
                         className={`py-1 px-1 text-[11px] font-medium rounded-lg border transition-all text-center truncate ${
-                          levelSelect === lvl.id
+                          levelSelect === lvl.value
                             ? 'bg-emerald-600 border-emerald-400 text-white shadow-sm'
                             : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white hover:border-slate-700'
                         }`}
                       >
-                        {lvl.label}
+                        {lvl.label}（{lvl.count}）
                       </button>
                     ))}
                   </div>
@@ -2450,6 +2395,8 @@ export const OneMapView: React.FC<OneMapViewProps> = ({ onBackToPortal, username
                   <span>重置条件</span>
                 </button>
               </div>
+
+              <OneMapQuerySummaryBar summary={querySummary} />
 
               <div className="flex-1 overflow-y-auto space-y-2 pr-1">
                 {filteredFeatures.length === 0 ? (

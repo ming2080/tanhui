@@ -660,3 +660,41 @@ export interface NeutralPageResult<T> {
   currentPage: number;
   items: Array<T & { displayId: number }>;
 }
+
+/** 一张图空间要素（生态样地）：图层检索、地图标记与汇总均由该清单推导 */
+export interface SpatialFeature {
+  id: number;
+  name: string;
+  level: string; // 保护等级，如 一级 / 二级
+  type: string; // 样地类型
+  location: string;
+  x: number; // 地图横坐标百分比
+  y: number; // 地图纵坐标百分比
+  desc: string;
+  areaMu: number; // 万亩
+  ndvi: number;
+  annualCO2: number; // 吨
+}
+
+/** 一张图图层检索条件：名称、描述、保护等级与样地类型 */
+export interface OneMapQueryFilter {
+  name: string;
+  desc: string;
+  level: string; // 'all' 表示全部等级
+  type: string; // 'all' 表示全部类型
+}
+
+/** 一张图检索筛选项：条数由当前要素清单推导，无要素的取值不出现 */
+export interface OneMapFilterOption {
+  value: string;
+  label: string;
+  count: number;
+}
+
+/** 一张图检索汇总：随筛选结果联动，平均 NDVI 为结果内均值 */
+export interface OneMapQuerySummary {
+  totalItems: number;
+  totalAreaMu: number; // 万亩，保留一位小数
+  totalAnnualCO2: number; // 吨
+  avgNdvi: number; // 保留两位小数，无结果时为 0
+}
