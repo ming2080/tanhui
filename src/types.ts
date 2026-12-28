@@ -426,6 +426,46 @@ export interface PortalSummary {
   categoryCount: number; // 分类总数
 }
 
+/** 门户子系统图标键：与模块清单 iconName 对应，由图标组件映射到 lucide 图标，未知键回退默认图标 */
+export type PortalIconName =
+  | 'Globe'
+  | 'Code'
+  | 'Calculator'
+  | 'Trees'
+  | 'Coins'
+  | 'FileCheck'
+  | 'Handshake'
+  | 'Settings';
+
+/** 门户页脚状态文案：各状态标签与单位同源维护，数字仍由模块清单汇总推导 */
+export interface PortalStatusLabels {
+  prefix: string; // 状态前缀，如“系统状态”
+  moduleUnit: string; // 子系统单位
+  normal: string; // 正常状态标签
+  active: string; // 活跃状态标签
+  syncing: string; // 同步中状态标签
+  featureUnit: string; // 功能项单位
+  categoryUnit: string; // 分类单位
+}
+
+/** 门户页配置：标题、顶栏与页脚文案、时钟与弧形布局参数统一在此维护，组件只负责渲染 */
+export interface PortalConfig {
+  title: string; // 门户主标题，页脚版权文案由此推导
+  gridStatusText: string; // 顶栏时钟右侧联通状态文案
+  welcomePrefix: string; // 顶栏欢迎语前缀
+  fallbackUsername: string; // 用户名为空时的兜底展示
+  logoutLabel: string; // 退出按钮文案
+  logoutTitle: string; // 退出按钮悬停提示
+  moduleTooltip: string; // 子系统节点悬停提示
+  centerCubeLabel: string; // 中央数据中枢立方体标签
+  copyrightOwner: string; // 页脚版权归属机构
+  algorithmStandard: string; // 页脚算法标准文案
+  clockFallback: string; // 时钟首帧未就绪时的占位文案
+  clockIntervalMs: number; // 时钟刷新间隔（毫秒）
+  arcStepPx: number; // 子系统弧形布局每档纵向偏移（像素）
+  statusLabels: PortalStatusLabels;
+}
+
 /** 登录页展示特性胶囊：图标键由组件映射到 lucide 图标 */
 export interface LoginShowcaseFeature {
   icon: 'activity' | 'layers' | 'cpu';

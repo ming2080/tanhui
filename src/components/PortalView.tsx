@@ -1,18 +1,9 @@
 import React, { useState, useEffect } from 'react';
 import { PORTAL_MODULES, PortalModule, getPortalSummary } from '../data/portalModules';
-import {
-  Globe,
-  Code2,
-  Calculator,
-  Trees,
-  BadgeDollarSign,
-  FileCheck2,
-  Handshake,
-  Settings2,
-  LogOut,
-  ShieldCheck,
-  ChevronRight,
-} from 'lucide-react';
+import { PORTAL_CONFIG, formatPortalClock, getPortalArcOffset } from '../data/portalConfig';
+import { PortalModuleIcon } from './PortalModuleIcon';
+import { PortalFooter } from './PortalFooter';
+import { LogOut } from 'lucide-react';
 
 interface PortalViewProps {
   username: string;
@@ -30,58 +21,14 @@ export const PortalView: React.FC<PortalViewProps> = ({
   const [hoveredModuleId, setHoveredModuleId] = useState<string | null>(null);
 
   useEffect(() => {
-    const updateTime = () => {
-      const now = new Date();
-      const year = now.getFullYear();
-      const month = String(now.getMonth() + 1).padStart(2, '0');
-      const day = String(now.getDate()).padStart(2, '0');
-      const hours = String(now.getHours()).padStart(2, '0');
-      const minutes = String(now.getMinutes()).padStart(2, '0');
-      const seconds = String(now.getSeconds()).padStart(2, '0');
-      setCurrentTime(`${year}-${month}-${day} ${hours}:${minutes}:${seconds}`);
-    };
-
+    const updateTime = () => setCurrentTime(formatPortalClock(new Date()));
     updateTime();
-    const interval = setInterval(updateTime, 1000);
+    const interval = setInterval(updateTime, PORTAL_CONFIG.clockIntervalMs);
     return () => clearInterval(interval);
   }, []);
 
-  // Icon mapping rendered in glowing amber-gold / bright cyan matching the screenshot
-  const renderModuleIcon = (iconName: string) => {
-    const iconClass = "w-6 h-6 text-amber-300 group-hover:text-amber-200 transition-colors duration-300 drop-shadow-[0_0_8px_rgba(251,191,36,0.6)]";
-    switch (iconName) {
-      case 'Globe':
-        return <Globe className={iconClass} />;
-      case 'Code':
-        return <Code2 className={iconClass} />;
-      case 'Calculator':
-        return <Calculator className={iconClass} />;
-      case 'Trees':
-        return <Trees className={iconClass} />;
-      case 'Coins':
-        return <BadgeDollarSign className={iconClass} />;
-      case 'FileCheck':
-        return <FileCheck2 className={iconClass} />;
-      case 'Handshake':
-        return <Handshake className={iconClass} />;
-      case 'Settings':
-        return <Settings2 className={iconClass} />;
-      default:
-        return <Globe className={iconClass} />;
-    }
-  };
-
-  // 门户汇总由模块清单推导：子系统数、状态拆分与功能项数不再写死
+  // 门户汇总由模块清单推导：子系统数、状态拆分、功能项与分类数不再写死
   const portalSummary = getPortalSummary();
-  const copyrightYear = new Date().getFullYear();
-
-  // 抛物线弧形偏移：中心位置与最大距离由当前模块数推导，增减子系统时自动适配
-  const getArcOffset = (index: number) => {
-    const center = (portalSummary.moduleCount - 1) / 2;
-    const maxDist = Math.max(center, 0.5);
-    const distFromCenter = Math.abs(index - center);
-    return (maxDist - distFromCenter) * 16;
-  };
 
   return (
     <div className="min-h-screen bg-[#020514] text-slate-100 flex flex-col justify-between font-sans select-none relative overflow-hidden">
@@ -121,30 +68,30 @@ export const PortalView: React.FC<PortalViewProps> = ({
         <div className="flex items-center gap-2.5">
           <div className="w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse shadow-[0_0_8px_#38bdf8]" />
           <span className="font-mono text-sm tracking-wider text-cyan-300 font-medium">
-            {currentTime || '2026-10-15 14:47:41'}
+            {currentTime || PORTAL_CONFIG.clockFallback}
           </span>
           <span className="hidden md:inline-block text-xs text-slate-500 ml-2">
-            · 双碳大数据网格已联通
+            · {PORTAL_CONFIG.gridStatusText}
           </span>
         </div>
 
         {/* Right: User admin and logout */}
         <div className="flex items-center gap-4 text-xs">
           <div className="flex items-center gap-1.5">
-            <span className="text-slate-400">欢迎您，</span>
+            <span className="text-slate-400">{PORTAL_CONFIG.welcomePrefix}</span>
             <span className="text-cyan-300 font-bold font-mono tracking-wide">
-              {username || 'admin'}
+              {username || PORTAL_CONFIG.fallbackUsername}
             </span>
           </div>
 
           <button
             onClick={onLogout}
             type="button"
-            title="退出系统"
+            title={PORTAL_CONFIG.logoutTitle}
             className="flex items-center gap-1.5 px-3 py-1 bg-blue-950/60 hover:bg-blue-900/70 border border-blue-800/60 rounded-lg text-slate-300 hover:text-white transition-colors"
           >
             <LogOut className="w-3.5 h-3.5 text-rose-400" />
-            <span className="hidden sm:inline">退出</span>
+            <span className="hidden sm:inline">{PORTAL_CONFIG.logoutLabel}</span>
           </button>
         </div>
       </header>
@@ -155,7 +102,7 @@ export const PortalView: React.FC<PortalViewProps> = ({
         {/* Top Floating Halo Ring & Platform Title */}
         <div className="relative flex flex-col items-center mt-2 z-20">
           <h1 className="text-3xl lg:text-4xl font-extrabold tracking-widest text-center font-sans bg-clip-text text-transparent bg-gradient-to-b from-[#7dd3fc] via-[#38bdf8] to-[#0284c7] drop-shadow-[0_0_25px_rgba(56,189,248,0.7)]">
-            碳汇管理智能系统
+            {PORTAL_CONFIG.title}
           </h1>
 
           {/* Floating Elliptical 3D Torus Ring (Matching the top ring in screenshot) */}
@@ -173,7 +120,7 @@ export const PortalView: React.FC<PortalViewProps> = ({
         <div className="w-full max-w-6xl my-auto py-4 relative z-20">
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-3 sm:gap-2 items-center justify-items-center">
             {PORTAL_MODULES.map((module, idx) => {
-              const yOffset = getArcOffset(idx);
+              const yOffset = getPortalArcOffset(idx, portalSummary.moduleCount);
               const isHovered = hoveredModuleId === module.id;
 
               return (
@@ -196,7 +143,7 @@ export const PortalView: React.FC<PortalViewProps> = ({
                     <div className="w-16 h-16 sm:w-18 sm:h-18 rounded-full border-2 border-cyan-400/60 group-hover:border-cyan-300 p-1 bg-gradient-to-b from-[#0a2345] to-[#041126] shadow-[0_0_20px_rgba(14,165,233,0.4)] group-hover:shadow-[0_0_30px_rgba(56,189,248,0.7)] group-hover:scale-105 transition-all duration-300 flex items-center justify-center">
                       {/* Inner fine concentric ring */}
                       <div className="w-full h-full rounded-full border border-cyan-300/40 bg-gradient-to-br from-[#0b2b54] to-[#03132c] flex items-center justify-center shadow-inner">
-                        {renderModuleIcon(module.iconName)}
+                        <PortalModuleIcon iconName={module.iconName} />
                       </div>
                     </div>
                   </div>
@@ -214,7 +161,7 @@ export const PortalView: React.FC<PortalViewProps> = ({
                   {/* Tooltip on hover */}
                   {isHovered && (
                     <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 bg-blue-950/95 border border-cyan-500/80 rounded px-2 py-0.5 text-[10px] text-cyan-200 whitespace-nowrap shadow-xl z-30 animate-in fade-in">
-                      点击进入系统工作台
+                      {PORTAL_CONFIG.moduleTooltip}
                     </div>
                   )}
                 </div>
@@ -271,7 +218,7 @@ export const PortalView: React.FC<PortalViewProps> = ({
                   transform="rotate(-28 72 92)"
                   letterSpacing="1"
                 >
-                  碳汇中枢
+                  {PORTAL_CONFIG.centerCubeLabel}
                 </text>
               </svg>
 
@@ -309,23 +256,7 @@ export const PortalView: React.FC<PortalViewProps> = ({
 
       </main>
 
-      {/* Footer (Quiet & authoritative) */}
-      <footer className="relative z-30 py-2.5 px-6 border-t border-blue-950/40 bg-black/40 text-center text-xs text-slate-500 flex flex-col sm:flex-row items-center justify-between gap-2 max-w-7xl mx-auto w-full">
-        <div className="flex items-center gap-2">
-          <span>© {copyrightYear} 碳汇管理智能系统版权所有</span>
-          <span>·</span>
-          <span>国家林业与草原生态数据中心</span>
-        </div>
-        <div className="flex items-center gap-4 text-slate-500 font-mono text-[11px]">
-          <span>
-            系统状态: {portalSummary.moduleCount} 个子系统 · {portalSummary.normalCount} 正常
-            {portalSummary.activeCount > 0 ? ` / ${portalSummary.activeCount} 活跃` : ''}
-            {portalSummary.syncingCount > 0 ? ` / ${portalSummary.syncingCount} 同步中` : ''}
-            {' '}· {portalSummary.featureCount} 项功能
-          </span>
-          <span>算法标准: IPCC 2006 / CCER 2.0</span>
-        </div>
-      </footer>
+      <PortalFooter summary={portalSummary} />
     </div>
   );
 };
