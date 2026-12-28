@@ -1,4 +1,9 @@
 import React, { useEffect, useRef } from 'react';
+import {
+  canvasBackgroundConfig,
+  canvasLinkStrokeStyle,
+  createCanvasNodes,
+} from '../data/canvasBackgroundConfig';
 
 export const CanvasBackground: React.FC = () => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -9,6 +14,8 @@ export const CanvasBackground: React.FC = () => {
 
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
+
+    const config = canvasBackgroundConfig;
 
     let animationFrameId: number;
     let width = (canvas.width = window.innerWidth);
@@ -23,70 +30,42 @@ export const CanvasBackground: React.FC = () => {
     window.addEventListener('resize', handleResize);
 
     // Particle nodes for carbon flux / atmospheric sensor representation
-    const nodeCount = Math.min(38, Math.floor(width / 45));
-    const nodes: Array<{
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      radius: number;
-      alpha: number;
-      color: string;
-    }> = [];
-
-    const colors = ['#10B981', '#059669', '#34D399', '#064E3B'];
-
-    for (let i = 0; i < nodeCount; i++) {
-      nodes.push({
-        x: Math.random() * width,
-        y: Math.random() * height,
-        vx: (Math.random() - 0.5) * 0.4,
-        vy: (Math.random() - 0.5) * 0.4,
-        radius: Math.random() * 2 + 1.2,
-        alpha: Math.random() * 0.5 + 0.2,
-        color: colors[Math.floor(Math.random() * colors.length)],
-      });
-    }
+    const nodes = createCanvasNodes(width, height);
 
     let time = 0;
 
     const render = () => {
-      time += 0.006;
+      time += config.timeStep;
       ctx.clearRect(0, 0, width, height);
 
       // Deep ecological gradient backdrop
       const bgGradient = ctx.createLinearGradient(0, 0, width, height);
-      bgGradient.addColorStop(0, '#040d08');
-      bgGradient.addColorStop(0.5, '#07170f');
-      bgGradient.addColorStop(1, '#030a06');
+      config.gradientStops.forEach((stop) => bgGradient.addColorStop(stop.offset, stop.color));
       ctx.fillStyle = bgGradient;
       ctx.fillRect(0, 0, width, height);
 
       // Subtle ambient emerald radial glow
       const glow1 = ctx.createRadialGradient(
-        width * 0.25,
-        height * 0.35,
-        50,
-        width * 0.25,
-        height * 0.35,
-        width * 0.55
+        width * config.glow.centerXRatio,
+        height * config.glow.centerYRatio,
+        config.glow.innerRadius,
+        width * config.glow.centerXRatio,
+        height * config.glow.centerYRatio,
+        width * config.glow.outerRadiusRatio
       );
-      glow1.addColorStop(0, 'rgba(16, 185, 129, 0.08)');
-      glow1.addColorStop(0.7, 'rgba(5, 150, 105, 0.02)');
-      glow1.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      config.glow.stops.forEach((stop) => glow1.addColorStop(stop.offset, stop.color));
       ctx.fillStyle = glow1;
       ctx.fillRect(0, 0, width, height);
 
       // Draw subtle topological contour wave lines (simulating carbon sink topography)
-      ctx.lineWidth = 1;
-      const waveCount = 5;
-      for (let w = 0; w < waveCount; w++) {
+      ctx.lineWidth = config.waves.lineWidth;
+      for (let w = 0; w < config.waves.count; w++) {
         ctx.beginPath();
-        const baseHeight = height * (0.45 + w * 0.12);
-        const waveOpacity = 0.03 + w * 0.015;
+        const baseHeight = height * (config.waves.baseHeightStart + w * config.waves.baseHeightStep);
+        const waveOpacity = config.waves.opacityStart + w * config.waves.opacityStep;
         ctx.strokeStyle = `rgba(52, 211, 153, ${waveOpacity})`;
 
-        for (let x = 0; x <= width; x += 15) {
+        for (let x = 0; x <= width; x += config.waves.stepX) {
           const yOffset =
             Math.sin(x * 0.003 + time + w * 0.7) * 28 +
             Math.cos(x * 0.0015 - time * 0.5 + w) * 20;
@@ -101,9 +80,9 @@ export const CanvasBackground: React.FC = () => {
       }
 
       // Draw subtle remote sensing grid
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.02)';
-      ctx.lineWidth = 0.8;
-      const gridSize = 120;
+      ctx.strokeStyle = config.grid.strokeStyle;
+      ctx.lineWidth = config.grid.lineWidth;
+      const gridSize = config.grid.size;
       for (let x = 0; x < width; x += gridSize) {
         ctx.beginPath();
         ctx.moveTo(x, 0);
@@ -142,12 +121,12 @@ export const CanvasBackground: React.FC = () => {
           const dy = node.y - other.y;
           const dist = Math.sqrt(dx * dx + dy * dy);
 
-          if (dist < 130) {
+          if (dist < config.particles.linkDistance) {
             ctx.beginPath();
             ctx.moveTo(node.x, node.y);
             ctx.lineTo(other.x, other.y);
-            ctx.strokeStyle = 'rgba(16, 185, 129, ' + (0.12 - dist / 1100) + ')';
-            ctx.lineWidth = 0.6;
+            ctx.strokeStyle = canvasLinkStrokeStyle(dist);
+            ctx.lineWidth = config.particles.linkLineWidth;
             ctx.stroke();
           }
         }

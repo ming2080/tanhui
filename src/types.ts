@@ -698,3 +698,88 @@ export interface OneMapQuerySummary {
   totalAnnualCO2: number; // 吨
   avgNdvi: number; // 保留两位小数，无结果时为 0
 }
+
+/** 应用外壳视图键：登录后各子系统与门户中枢共用同一词表 */
+export type AppViewKey =
+  | 'settings'
+  | 'finance'
+  | 'value_calc'
+  | 'project_dev'
+  | 'onemap'
+  | 'trading'
+  | 'portal'
+  | 'assessment'
+  | 'industry';
+
+/** 门户模块到视图的路由：模块编号、目标视图与载入提示同源维护 */
+export interface AppViewRoute {
+  moduleId: string;
+  view: AppViewKey;
+  toast: string;
+}
+
+/** 应用外壳配置：默认视图、提示时长与顶栏文案集中维护 */
+export interface AppShellConfig {
+  defaultView: AppViewKey;
+  portalView: AppViewKey;
+  defaultLoginLayout: 'split' | 'single';
+  toastDurationMs: number;
+  headerTitle: string;
+  headerSubtitle: string;
+  toasts: {
+    backToPortal: string;
+    logout: string;
+    loginSuccess: string;
+    termsAccepted: string;
+    passwordReset: string;
+    toOneMap: string;
+    toProjectDev: string;
+    toValueCalc: string;
+  };
+}
+
+/** 登录页画布粒子节点：位置、速度、半径与透明度由配置区间推导 */
+export interface CanvasParticleNode {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  alpha: number;
+  color: string;
+}
+
+/** 登录页画布背景配置：渐变、辉光、波纹、网格与粒子参数集中维护 */
+export interface CanvasBackgroundConfig {
+  gradientStops: Array<{ offset: number; color: string }>;
+  glow: {
+    centerXRatio: number;
+    centerYRatio: number;
+    innerRadius: number;
+    outerRadiusRatio: number;
+    stops: Array<{ offset: number; color: string }>;
+  };
+  waves: {
+    count: number;
+    baseHeightStart: number;
+    baseHeightStep: number;
+    opacityStart: number;
+    opacityStep: number;
+    stepX: number;
+    lineWidth: number;
+  };
+  grid: { size: number; strokeStyle: string; lineWidth: number };
+  particles: {
+    maxCount: number;
+    widthPerNode: number;
+    speedRange: number;
+    radiusBase: number;
+    radiusRange: number;
+    alphaBase: number;
+    alphaRange: number;
+    colors: string[];
+    linkDistance: number;
+    linkLineWidth: number;
+  };
+  timeStep: number;
+}
