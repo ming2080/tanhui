@@ -189,6 +189,13 @@ export interface AssessmentProjectOption {
   };
 }
 
+/** 碳汇评估页：敏感性分析单变量（方块数与排序由影响度推导，不再随记录写死） */
+export interface SensitivityVariable {
+  id: string; // 变量标识（如 carbonPrice / sinkVolume / discountRate / climateRisk）
+  name: string; // 变量名称（如 碳价 / 碳汇量 / 贴现率 / 气候风险）
+  impactPercent: number; // 影响度 (%)
+}
+
 /** 生态系统碳储量层级构成：单层碳储量（动态监测页“碳储量分布图”） */
 export interface EcosystemCarbonStockLayer {
   id: string; // 层级标识（如 arbor / bamboo / shrub）

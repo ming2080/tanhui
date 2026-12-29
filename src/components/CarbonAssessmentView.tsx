@@ -6,7 +6,11 @@ import {
   PRESET_ASSESSMENT_PROJECTS,
   PRICE_TREND_DATA,
   PRICE_TREND_YEARS,
+  SENSITIVITY_CONCLUSION_SWING,
+  SENSITIVITY_SUMMARY,
+  SORTED_SENSITIVITY_VARIABLES,
   priceTrendAxisScale,
+  sensitivityBlockCount,
   scenarioTotalSink,
 } from '../data/carbonAssessmentData';
 import {
@@ -542,87 +546,35 @@ export const CarbonAssessmentView: React.FC<CarbonAssessmentViewProps> = ({
                     <span className="text-[11px] text-slate-400 font-mono">tornado图 (敏感性排序)</span>
                   </div>
 
-                  {/* 4 大关键变量敏感性条形格图 (按截图样式: 碳价、碳汇量、成本、风险) */}
+                  {/* 关键变量敏感性条形格图：变量、排序、方块数与影响度均由数据模块推导（当前碳价/碳汇量/贴现率/气候风险，10/6/3/2 格） */}
                   <div className="space-y-3.5 text-xs">
-                    {/* 变量 1: 碳价 (影响度 45%) */}
-                    <div className="flex items-center gap-3">
-                      <span className="w-16 text-slate-300 text-right">碳价</span>
-                      <div className="flex-1 flex items-center gap-2">
-                        {/* 10 个方块 (深灰实心格模拟截图视觉) */}
-                        <div className="flex gap-1">
-                          {Array.from({ length: 10 }).map((_, i) => (
-                            <div
-                              key={i}
-                              className="w-3.5 h-6 rounded-xs bg-[#18284c] border border-[#233866] hover:bg-emerald-500/70 transition-colors"
-                            />
-                          ))}
+                    {SORTED_SENSITIVITY_VARIABLES.map((variable) => (
+                      <div key={variable.id} className="flex items-center gap-3">
+                        <span className="w-16 text-slate-300 text-right">{variable.name}</span>
+                        <div className="flex-1 flex items-center gap-2">
+                          <div className="flex gap-1">
+                            {Array.from({ length: sensitivityBlockCount(variable) }).map((_, i) => (
+                              <div
+                                key={i}
+                                className="w-3.5 h-6 rounded-xs bg-[#18284c] border border-[#233866] hover:bg-emerald-500/70 transition-colors"
+                              />
+                            ))}
+                          </div>
+                          <span className="text-xs font-bold text-[#00c88c] font-mono ml-auto">
+                            影响度: {variable.impactPercent}%
+                          </span>
                         </div>
-                        <span className="text-xs font-bold text-[#00c88c] font-mono ml-auto">
-                          影响度: 45%
-                        </span>
                       </div>
-                    </div>
-
-                    {/* 变量 2: 碳汇量 (影响度 30%) */}
-                    <div className="flex items-center gap-3">
-                      <span className="w-16 text-slate-300 text-right">碳汇量</span>
-                      <div className="flex-1 flex items-center gap-2">
-                        <div className="flex gap-1">
-                          {Array.from({ length: 6 }).map((_, i) => (
-                            <div
-                              key={i}
-                              className="w-3.5 h-6 rounded-xs bg-[#18284c] border border-[#233866] hover:bg-emerald-500/70 transition-colors"
-                            />
-                          ))}
-                        </div>
-                        <span className="text-xs font-bold text-[#00c88c] font-mono ml-auto">
-                          影响度: 30%
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 变量 3: 抚育贴现率 (影响度 15%) */}
-                    <div className="flex items-center gap-3">
-                      <span className="w-16 text-slate-300 text-right">贴现率</span>
-                      <div className="flex-1 flex items-center gap-2">
-                        <div className="flex gap-1">
-                          {Array.from({ length: 3 }).map((_, i) => (
-                            <div
-                              key={i}
-                              className="w-3.5 h-6 rounded-xs bg-[#18284c] border border-[#233866] hover:bg-emerald-500/70 transition-colors"
-                            />
-                          ))}
-                        </div>
-                        <span className="text-xs font-bold text-[#00c88c] font-mono ml-auto">
-                          影响度: 15%
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* 变量 4: 气候折损率 (影响度 10%) */}
-                    <div className="flex items-center gap-3">
-                      <span className="w-16 text-slate-300 text-right">气候风险</span>
-                      <div className="flex-1 flex items-center gap-2">
-                        <div className="flex gap-1">
-                          {Array.from({ length: 2 }).map((_, i) => (
-                            <div
-                              key={i}
-                              className="w-3.5 h-6 rounded-xs bg-[#18284c] border border-[#233866] hover:bg-emerald-500/70 transition-colors"
-                            />
-                          ))}
-                        </div>
-                        <span className="text-xs font-bold text-[#00c88c] font-mono ml-auto">
-                          影响度: 10%
-                        </span>
-                      </div>
-                    </div>
+                    ))}
                   </div>
                 </div>
 
                 {/* 底部黄色提示框 (对应截图) */}
                 <div className="mt-5 p-2.5 rounded-lg bg-amber-500/10 border-l-4 border-amber-500 flex items-center gap-2 text-xs text-amber-200">
                   <Lightbulb className="w-4 h-4 text-amber-400 shrink-0" />
-                  <span>结论: 碳价是最大变量，价格波动 ±20% → NPV 波动 ±90%</span>
+                  <span>
+                    结论: {SENSITIVITY_SUMMARY.topVariable.name}是最大变量（共{SENSITIVITY_SUMMARY.variableCount}个变量，影响度合计{SENSITIVITY_SUMMARY.totalImpactPercent}%，最大变量占{SENSITIVITY_SUMMARY.topVariable.impactPercent}%），价格波动 ±{SENSITIVITY_CONCLUSION_SWING.priceSwingPercent}% → NPV 波动 ±{SENSITIVITY_CONCLUSION_SWING.npvSwingPercent}%
+                  </span>
                 </div>
               </div>
 

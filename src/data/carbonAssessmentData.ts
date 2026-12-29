@@ -1,4 +1,4 @@
-import type { AssessmentProjectOption, AssessmentScenarioDetail, ChartAxisScale } from '../types';
+import type { AssessmentProjectOption, AssessmentScenarioDetail, ChartAxisScale, SensitivityVariable } from '../types';
 
 /** 碳价趋势预测年份 (2026 ~ 2033 近期及未来趋势预测，对应 image_6a27124b.png) */
 export const PRICE_TREND_YEARS = [2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033];
@@ -269,3 +269,35 @@ export const ASSESSMENT_ENTERPRISE_OPTIONS: string[] = [
     ...EXTRA_ASSESSMENT_ENTERPRISES,
   ]),
 ];
+
+/** 敏感性分析关键变量（原写死在组件内，现抽至数据模块；展示按影响度降序，方块数由影响度推导） */
+export const SENSITIVITY_VARIABLES: SensitivityVariable[] = [
+  { id: 'carbonPrice', name: '碳价', impactPercent: 45 },
+  { id: 'sinkVolume', name: '碳汇量', impactPercent: 30 },
+  { id: 'discountRate', name: '贴现率', impactPercent: 15 },
+  { id: 'climateRisk', name: '气候风险', impactPercent: 10 },
+];
+
+/** 敏感性变量按影响度降序（tornado 排序由数据推导，新增变量自动排位） */
+export const SORTED_SENSITIVITY_VARIABLES: SensitivityVariable[] = [...SENSITIVITY_VARIABLES].sort(
+  (a, b) => b.impactPercent - a.impactPercent
+);
+
+/** 敏感性条形方块数：以最大影响度为满格 10 格按比例向下取整（当前 45/30/15/10 → 10/6/3/2 格，与原写死格数一致） */
+export function sensitivityBlockCount(variable: SensitivityVariable): number {
+  const maxImpact = Math.max(...SENSITIVITY_VARIABLES.map((v) => v.impactPercent));
+  return Math.max(1, Math.floor((variable.impactPercent / maxImpact) * 10));
+}
+
+/** 敏感性汇总：变量个数、影响度合计与最大变量（结论区由汇总推导，不再写死） */
+export const SENSITIVITY_SUMMARY = {
+  variableCount: SENSITIVITY_VARIABLES.length,
+  totalImpactPercent: SENSITIVITY_VARIABLES.reduce((sum, v) => sum + v.impactPercent, 0),
+  topVariable: SORTED_SENSITIVITY_VARIABLES[0],
+};
+
+/** 敏感性结论波动参数：最大变量价格波动幅度与对应 NPV 波动幅度 (%) */
+export const SENSITIVITY_CONCLUSION_SWING = {
+  priceSwingPercent: 20,
+  npvSwingPercent: 90,
+};
