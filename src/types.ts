@@ -386,6 +386,13 @@ export interface LoanServiceApplication {
   description?: string;
 }
 
+/** 碳金融筛选下拉选项：取值、展示文案与当前记录条数均由当前记录推导 */
+export interface CarbonFinanceFilterOption {
+  value: string; // 筛选值（记录原值）
+  label: string; // 展示文案
+  count: number; // 当前记录中该取值的条数
+}
+
 /** 碳金融总览申贷审核统计：四类状态笔数与占比均由申贷记录计算 */
 export interface LoanAuditBreakdown {
   totalCount: number; // 申贷总笔数

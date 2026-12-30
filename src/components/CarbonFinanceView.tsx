@@ -58,6 +58,16 @@ import {
   summarizeLoanAudit,
   timeAxisScale,
 } from '../data/carbonFinanceData';
+import { CarbonFinanceFilterSelect } from './CarbonFinanceFilterSelect';
+import { buildCarbonFinanceFilterOptions } from '../data/carbonFinanceFilters';
+import {
+  INSURANCE_SERVICE_STATUS_ORDER,
+  INSURANCE_TYPE_ORDER,
+  LOAN_APPLICATION_REGION_ORDER,
+  LOAN_APPLICATION_STATUS_ORDER,
+  LOAN_TYPE_ORDER,
+  REPAYMENT_METHOD_ORDER,
+} from '../data/carbonFinanceFilterConfig';
 
 
 export interface NewsItem {
@@ -2471,6 +2481,52 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
     [loanApplications],
   );
 
+  // 碳金融四类列表筛选下拉：选项与条数由当前记录推导，新增/导入新取值自动出现
+  const loanBankOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(loanProducts.map((item) => item.bankName)),
+    [loanProducts],
+  );
+  const loanTypeOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(loanProducts.map((item) => item.productType), LOAN_TYPE_ORDER),
+    [loanProducts],
+  );
+  const appRegionOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(loanApplications.map((item) => item.region), LOAN_APPLICATION_REGION_ORDER),
+    [loanApplications],
+  );
+  const appRepayMethodOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(loanApplications.map((item) => item.repaymentMethod), REPAYMENT_METHOD_ORDER),
+    [loanApplications],
+  );
+  const appStatusOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(loanApplications.map((item) => item.status), LOAN_APPLICATION_STATUS_ORDER),
+    [loanApplications],
+  );
+  const insCompanyOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(insuranceProducts.map((item) => item.companyName)),
+    [insuranceProducts],
+  );
+  const insTypeOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(insuranceProducts.map((item) => item.insuranceType), INSURANCE_TYPE_ORDER),
+    [insuranceProducts],
+  );
+  const srvRegionOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(insuranceServices.map((item) => item.region)),
+    [insuranceServices],
+  );
+  const srvNameOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(insuranceServices.map((item) => item.productName)),
+    [insuranceServices],
+  );
+  const srvTypeOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(insuranceServices.map((item) => item.insuranceType), INSURANCE_TYPE_ORDER),
+    [insuranceServices],
+  );
+  const srvStatusOptions = useMemo(
+    () => buildCarbonFinanceFilterOptions(insuranceServices.map((item) => item.status), INSURANCE_SERVICE_STATUS_ORDER),
+    [insuranceServices],
+  );
+
   // 环形图弧长：圆周按 r=38 取 238，弧段长度与偏移由占比推导
   const DONUT_CIRCUMFERENCE = 238;
   const auditDonutSegments = useMemo(() => {
@@ -3224,29 +3280,15 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                     {/* Form Input Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                       {/* 所属金融机构 */}
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1 font-medium">所属金融机构</label>
-                        <select
-                          value={loanBankFilter}
-                          onChange={(e) => {
-                            setLoanBankFilter(e.target.value);
-                            setLoanPage(1);
-                          }}
-                          className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                        >
-                          <option value="all">请选择</option>
-                          <option value="农业银行">中国农业银行合肥分行</option>
-                          <option value="徽商银行">徽商银行合肥分行</option>
-                          <option value="国家开发银行">国家开发银行安徽省分行</option>
-                          <option value="工商银行">中国工商银行合肥高新支行</option>
-                          <option value="邮政储蓄银行">中国邮政储蓄银行肥西县支行</option>
-                          <option value="兴业银行">兴业银行合肥分行</option>
-                          <option value="招商银行">招商银行合肥蜀山支行</option>
-                          <option value="农村商业银行">安徽农村商业银行肥东支行</option>
-                          <option value="建设银行">中国建设银行合肥庐阳支行</option>
-                          <option value="浦发银行">浦发银行合肥分行</option>
-                        </select>
-                      </div>
+                      <CarbonFinanceFilterSelect
+                        label="所属金融机构"
+                        value={loanBankFilter}
+                        options={loanBankOptions}
+                        onChange={(value) => {
+                          setLoanBankFilter(value);
+                          setLoanPage(1);
+                        }}
+                      />
 
                       {/* 贷款产品 */}
                       <div>
@@ -3264,22 +3306,15 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                       </div>
 
                       {/* 产品类型 */}
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1 font-medium">产品类型</label>
-                        <select
-                          value={loanTypeFilter}
-                          onChange={(e) => {
-                            setLoanTypeFilter(e.target.value);
-                            setLoanPage(1);
-                          }}
-                          className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                        >
-                          <option value="all">请选择</option>
-                          <option value="质押贷">质押贷</option>
-                          <option value="信用贷">信用贷</option>
-                          <option value="抵押贷">抵押贷</option>
-                        </select>
-                      </div>
+                      <CarbonFinanceFilterSelect
+                        label="产品类型"
+                        value={loanTypeFilter}
+                        options={loanTypeOptions}
+                        onChange={(value) => {
+                          setLoanTypeFilter(value);
+                          setLoanPage(1);
+                        }}
+                      />
 
                       {/* 发布日期 */}
                       <div>
@@ -3569,29 +3604,15 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                     {/* Form Input Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
                       {/* 所属行政区划 */}
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1 font-medium">所属行政区划</label>
-                        <select
-                          value={appRegionFilter}
-                          onChange={(e) => {
-                            setAppRegionFilter(e.target.value);
-                            setAppPage(1);
-                          }}
-                          className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                        >
-                          <option value="all">请选择</option>
-                          <option value="肥西县">肥西县</option>
-                          <option value="肥东县">肥东县</option>
-                          <option value="长丰县">长丰县</option>
-                          <option value="庐江县">庐江县</option>
-                          <option value="巢湖市">巢湖市</option>
-                          <option value="蜀山区">蜀山区</option>
-                          <option value="包河区">包河区</option>
-                          <option value="庐阳区">庐阳区</option>
-                          <option value="瑶海区">瑶海区</option>
-                          <option value="高新区">高新区</option>
-                        </select>
-                      </div>
+                      <CarbonFinanceFilterSelect
+                        label="所属行政区划"
+                        value={appRegionFilter}
+                        options={appRegionOptions}
+                        onChange={(value) => {
+                          setAppRegionFilter(value);
+                          setAppPage(1);
+                        }}
+                      />
 
                       {/* 申贷企业 */}
                       <div>
@@ -3642,45 +3663,26 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                       </div>
 
                       {/* 还款方式 */}
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1 font-medium">还款方式</label>
-                        <select
-                          value={appRepayMethodFilter}
-                          onChange={(e) => {
-                            setAppRepayMethodFilter(e.target.value);
-                            setAppPage(1);
-                          }}
-                          className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                        >
-                          <option value="all">请选择</option>
-                          <option value="等额本金">等额本金</option>
-                          <option value="等额本息">等额本息</option>
-                          <option value="先息后本">先息后本</option>
-                          <option value="按期还本付息">按期还本付息</option>
-                          <option value="一次性还本付息">一次性还本付息</option>
-                        </select>
-                      </div>
+                      <CarbonFinanceFilterSelect
+                        label="还款方式"
+                        value={appRepayMethodFilter}
+                        options={appRepayMethodOptions}
+                        onChange={(value) => {
+                          setAppRepayMethodFilter(value);
+                          setAppPage(1);
+                        }}
+                      />
 
                       {/* 申贷状态 */}
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1 font-medium">申贷状态</label>
-                        <select
-                          value={appStatusFilter}
-                          onChange={(e) => {
-                            setAppStatusFilter(e.target.value);
-                            setAppPage(1);
-                          }}
-                          className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                        >
-                          <option value="all">请选择</option>
-                          <option value="待审核">待审核</option>
-                          <option value="审核中">审核中</option>
-                          <option value="审批通过">审批通过</option>
-                          <option value="已放款">已放款</option>
-                          <option value="已结清">已结清</option>
-                          <option value="已驳回">已驳回</option>
-                        </select>
-                      </div>
+                      <CarbonFinanceFilterSelect
+                        label="申贷状态"
+                        value={appStatusFilter}
+                        options={appStatusOptions}
+                        onChange={(value) => {
+                          setAppStatusFilter(value);
+                          setAppPage(1);
+                        }}
+                      />
                     </div>
 
                     {/* Bottom Action Row: 新增申贷 */}
@@ -4568,25 +4570,15 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                     {/* Form Input Row */}
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                       {/* 所属保险公司 */}
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1 font-medium">所属保险公司</label>
-                        <select
-                          value={insCompanyFilter}
-                          onChange={(e) => {
-                            setInsCompanyFilter(e.target.value);
-                            setInsPage(1);
-                          }}
-                          className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                        >
-                          <option value="all">请选择</option>
-                          <option value="中国人寿财产保险">中国人寿财产保险合肥支公司</option>
-                          <option value="中国人民财产保险">中国人民财产保险股份有限公司肥西支公司</option>
-                          <option value="太平洋财产保险">太平洋财产保险安徽分公司</option>
-                          <option value="中华联合财产保险">中华联合财产保险合肥支公司</option>
-                          <option value="国元农业保险">国元农业保险合肥中心支公司</option>
-                          <option value="平安产险">平安产险合肥中心支公司</option>
-                        </select>
-                      </div>
+                      <CarbonFinanceFilterSelect
+                        label="所属保险公司"
+                        value={insCompanyFilter}
+                        options={insCompanyOptions}
+                        onChange={(value) => {
+                          setInsCompanyFilter(value);
+                          setInsPage(1);
+                        }}
+                      />
 
                       {/* 保险名称 */}
                       <div>
@@ -4604,22 +4596,15 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                       </div>
 
                       {/* 保险类型 */}
-                      <div>
-                        <label className="block text-[11px] text-slate-400 mb-1 font-medium">保险类型</label>
-                        <select
-                          value={insTypeFilter}
-                          onChange={(e) => {
-                            setInsTypeFilter(e.target.value);
-                            setInsPage(1);
-                          }}
-                          className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                        >
-                          <option value="all">请选择</option>
-                          <option value="碳汇保险">碳汇保险</option>
-                          <option value="林木保险">林木保险</option>
-                          <option value="政策性保险">政策性保险</option>
-                        </select>
-                      </div>
+                      <CarbonFinanceFilterSelect
+                        label="保险类型"
+                        value={insTypeFilter}
+                        options={insTypeOptions}
+                        onChange={(value) => {
+                          setInsTypeFilter(value);
+                          setInsPage(1);
+                        }}
+                      />
 
                       {/* 上线日期 */}
                       <div>
@@ -4875,26 +4860,15 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                     <div className="space-y-3">
                       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
                         {/* 所属行政区划 */}
-                        <div>
-                          <label className="block text-[11px] text-slate-400 mb-1 font-medium">所属行政区划</label>
-                          <select
-                            value={srvRegionFilter}
-                            onChange={(e) => {
-                              setSrvRegionFilter(e.target.value);
-                              setSrvPage(1);
-                            }}
-                            className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                          >
-                            <option value="all">请选择</option>
-                            <option value="肥西县">合肥市 肥西县</option>
-                            <option value="庐阳区">合肥市 庐阳区</option>
-                            <option value="肥东县">合肥市 肥东县</option>
-                            <option value="高新区">合肥市 高新区</option>
-                            <option value="休宁县">黄山市 休宁县</option>
-                            <option value="岳西县">安庆市 岳西县</option>
-                            <option value="广德市">宣城市 广德市</option>
-                          </select>
-                        </div>
+                        <CarbonFinanceFilterSelect
+                          label="所属行政区划"
+                          value={srvRegionFilter}
+                          options={srvRegionOptions}
+                          onChange={(value) => {
+                            setSrvRegionFilter(value);
+                            setSrvPage(1);
+                          }}
+                        />
 
                         {/* 投保企业名称 */}
                         <div>
@@ -4912,24 +4886,15 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                         </div>
 
                         {/* 保险名称 */}
-                        <div>
-                          <label className="block text-[11px] text-slate-400 mb-1 font-medium">保险名称</label>
-                          <select
-                            value={srvNameFilter}
-                            onChange={(e) => {
-                              setSrvNameFilter(e.target.value);
-                              setSrvPage(1);
-                            }}
-                            className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                          >
-                            <option value="all">请选择</option>
-                            <option value="森林碳汇火灾与气象灾害指数保险">森林碳汇火灾与气象灾害指数保险</option>
-                            <option value="林业碳汇质押贷款履约保证保险">林业碳汇质押贷款履约保证保险</option>
-                            <option value="湿地与碳汇森林巨灾保险">湿地与碳汇森林巨灾保险</option>
-                            <option value="竹林生态碳汇与气象指数保险">竹林生态碳汇与气象指数保险</option>
-                            <option value="政策性碳汇林业综合保障险">政策性碳汇林业综合保障险</option>
-                          </select>
-                        </div>
+                        <CarbonFinanceFilterSelect
+                          label="保险名称"
+                          value={srvNameFilter}
+                          options={srvNameOptions}
+                          onChange={(value) => {
+                            setSrvNameFilter(value);
+                            setSrvPage(1);
+                          }}
+                        />
 
                         {/* 投保日期 */}
                         <div>
@@ -4953,39 +4918,27 @@ export const CarbonFinanceView: React.FC<CarbonFinanceViewProps> = ({
                       {/* Row 2: 保险类型, 投保状态, 新增投保按钮 */}
                       <div className="flex flex-wrap items-end justify-between gap-4 pt-1">
                         <div className="flex flex-wrap items-center gap-4">
-                          <div className="w-48">
-                            <label className="block text-[11px] text-slate-400 mb-1 font-medium">保险类型</label>
-                            <select
-                              value={srvTypeFilter}
-                              onChange={(e) => {
-                                setSrvTypeFilter(e.target.value);
-                                setSrvPage(1);
-                              }}
-                              className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                            >
-                              <option value="all">请选择</option>
-                              <option value="林木保险">林木保险</option>
-                              <option value="碳汇保险">碳汇保险</option>
-                              <option value="政策性保险">政策性保险</option>
-                            </select>
-                          </div>
+                          <CarbonFinanceFilterSelect
+                            label="保险类型"
+                            value={srvTypeFilter}
+                            options={srvTypeOptions}
+                            onChange={(value) => {
+                              setSrvTypeFilter(value);
+                              setSrvPage(1);
+                            }}
+                            wrapperClassName="w-48"
+                          />
 
-                          <div className="w-48">
-                            <label className="block text-[11px] text-slate-400 mb-1 font-medium">投保状态</label>
-                            <select
-                              value={srvStatusFilter}
-                              onChange={(e) => {
-                                setSrvStatusFilter(e.target.value);
-                                setSrvPage(1);
-                              }}
-                              className="w-full px-3 py-2 bg-slate-900/90 border border-emerald-900/80 rounded-xl text-xs text-slate-100 outline-none focus:border-emerald-500 cursor-pointer"
-                            >
-                              <option value="all">请选择</option>
-                              <option value="申请中">申请中</option>
-                              <option value="生效中">生效中</option>
-                              <option value="已过期">已过期</option>
-                            </select>
-                          </div>
+                          <CarbonFinanceFilterSelect
+                            label="投保状态"
+                            value={srvStatusFilter}
+                            options={srvStatusOptions}
+                            onChange={(value) => {
+                              setSrvStatusFilter(value);
+                              setSrvPage(1);
+                            }}
+                            wrapperClassName="w-48"
+                          />
                         </div>
 
                         {/* 右侧：新增投保按钮 */}
