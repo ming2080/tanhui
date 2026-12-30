@@ -837,3 +837,45 @@ export interface CanvasBackgroundConfig {
   };
   timeStep: number;
 }
+
+/** 碳价值-动态监测地图区域标注：位置与配色随标注一同维护，碳密度为唯一数据源 */
+export interface MonitorRegion {
+  id: string;
+  name: string;
+  carbonDensity: number; // tCO₂e/hm²
+  positionClassName: string;
+  toneClassName: string;
+  opensForestDetail?: boolean;
+}
+
+/** 碳价值-动态监测季度碳储量：条形宽度与全年汇总均由季度量推导，不再写死百分比 */
+export interface MonitorQuarter {
+  quarter: string;
+  volume: number; // tCO₂e
+  colorClassName: string;
+  isForecast?: boolean;
+}
+
+/** 碳价值-动态监测某年季度汇总：合计、季均与末季较首季增幅由季度清单推导 */
+export interface MonitorYearSummary {
+  totalVolume: number;
+  averageVolume: number;
+  lastVsFirstPercent: number;
+}
+
+/** 碳价值-动态监测碳密度图例分档：区间上下限与色块同源，区域计数由标注密度落档推导 */
+export interface MonitorDensityBand {
+  label: string;
+  minDensity: number; // 含下限
+  maxDensity: number | null; // 不含上限，null 表示无上限
+  swatchClassName: string;
+}
+
+/** 碳价值-动态监测林详情：碳密度取自对应区域标注，其余指标集中维护 */
+export interface MonitorForestDetail {
+  regionId: string;
+  carbonStock: number; // tCO₂e
+  changePercent: number; // 较去年 %
+  mainPoolLabel: string;
+  mainPoolPercent: number;
+}

@@ -41,6 +41,12 @@ import {
   SINK_CERT_STATUS_ORDER,
 } from '../data/carbonValueData';
 import type { CarbonPriceRecord, ForestType, SinkCertStatus } from '../types';
+import { CarbonValueMonitorQuarterly } from './CarbonValueMonitorQuarterly';
+import {
+  CarbonValueMonitorDensityLegend,
+  CarbonValueMonitorForestDetail,
+  CarbonValueMonitorRegionLabels,
+} from './CarbonValueMonitorOverlays';
 
 const INITIAL_PRICE_RECORDS: CarbonPriceRecord[] = [
   {
@@ -1720,28 +1726,8 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
             <div className="absolute inset-0 bg-cover bg-center opacity-85 pointer-events-none" style={{ backgroundImage: 'radial-gradient(circle at 50% 50%, #113825 0%, #06140e 100%)' }}>
               <div className="absolute inset-0 opacity-20 bg-[radial-gradient(#10b981_1px,transparent_1px)] [background-size:24px_24px]" />
               
-              <div className="absolute top-[18%] left-[42%] px-4 py-2 bg-emerald-900/40 border border-emerald-500/40 rounded-lg text-emerald-300 text-xs font-bold backdrop-blur-xs">
-                阿坝藏族羌族自治州 (138.5 tCO₂e/hm²)
-              </div>
-              <div className="absolute top-[24%] left-[28%] px-4 py-2 bg-emerald-700/40 border border-emerald-400/40 rounded-lg text-emerald-200 text-xs font-bold backdrop-blur-xs">
-                甘孜藏族自治州 (152.0 tCO₂e/hm²)
-              </div>
-              <div className="absolute top-[35%] left-[38%] px-4 py-2 bg-emerald-600/50 border border-emerald-400/50 rounded-lg text-white text-xs font-bold backdrop-blur-xs">
-                绵阳市 (124.6 tCO₂e/hm²)
-              </div>
-              <div className="absolute top-[32%] left-[18%] px-4 py-2 bg-emerald-800/40 border border-emerald-500/40 rounded-lg text-emerald-300 text-xs font-bold backdrop-blur-xs">
-                阿坝州若尔盖湿地 (145.2 tCO₂e/hm²)
-              </div>
-              <div className="absolute top-[52%] left-[45%] px-4 py-2 bg-emerald-500/60 border border-emerald-300/60 rounded-lg text-white text-xs font-bold backdrop-blur-xs shadow-lg cursor-pointer" onClick={() => setIsForestDetailOpen(true)}>
-                成都市中心监测网格 (110.3 tCO₂e/hm²)
-              </div>
-              <div className="absolute top-[68%] left-[25%] px-4 py-2 bg-emerald-700/50 border border-emerald-400/50 rounded-lg text-white text-xs font-bold backdrop-blur-xs">
-                雅安市 (146.2 tCO₂e/hm²)
-              </div>
-              <div className="absolute top-[75%] left-[65%] px-4 py-2 bg-emerald-600/40 border border-emerald-400/40 rounded-lg text-white text-xs font-bold backdrop-blur-xs">
-                凉山彝族自治州 (165.1 tCO₂e/hm²)
-              </div>
             </div>
+            <CarbonValueMonitorRegionLabels onOpenForestDetail={() => setIsForestDetailOpen(true)} />
 
             {/* FLOATING TOP-LEFT: 碳储量分布图 / 林业用地统计 */}
             <div className="absolute top-4 left-4 z-20 w-[380px] bg-slate-950/90 border border-emerald-900/80 rounded-2xl p-4 shadow-2xl backdrop-blur-md space-y-4">
@@ -1799,128 +1785,15 @@ export const CarbonValueView: React.FC<CarbonValueViewProps> = ({
               </div>
             </div>
 
-            {/* FLOATING TOP-RIGHT: 碳储量统计 Chart Card */}
-            <div className="absolute top-4 right-4 z-20 w-[380px] bg-slate-950/90 border border-emerald-900/80 rounded-2xl p-4 shadow-2xl backdrop-blur-md space-y-3">
-              <div className="flex items-center justify-between pb-2 border-b border-emerald-950">
-                <div className="flex items-center gap-2">
-                  <span className="w-1 h-3.5 bg-emerald-500 rounded-full" />
-                  <span className="text-xs font-bold text-white tracking-wide">碳储量统计</span>
-                </div>
-                <select
-                  value={monitorYear}
-                  onChange={(e) => setMonitorYear(e.target.value)}
-                  className="px-2 py-1 bg-slate-900 border border-emerald-950 rounded text-slate-200 text-[11px] outline-none font-mono cursor-pointer"
-                >
-                  <option value="2026">2026</option>
-                  <option value="2025">2025</option>
-                  <option value="2024">2024</option>
-                </select>
-              </div>
+            {/* FLOATING TOP-RIGHT: 碳储量统计 Chart Card（年份联动季度数据） */}
+            <CarbonValueMonitorQuarterly monitorYear={monitorYear} onMonitorYearChange={setMonitorYear} />
 
-              <div className="flex items-center justify-between text-xs text-slate-300">
-                <span className="text-emerald-400 font-medium">季度碳储量增长监测</span>
-                <span className="text-[10px] font-mono text-slate-400">单位: tCO₂e</span>
-              </div>
+            {/* FLOATING BOTTOM-LEFT: 碳储量密度 Legend（分档计数由区域标注推导） */}
+            <CarbonValueMonitorDensityLegend />
 
-              {/* Quarterly Breakdown Bars */}
-              <div className="space-y-2.5 pt-1">
-                {[
-                  { quarter: '第一季度', volume: 12450, percentage: 65, color: 'bg-emerald-500' },
-                  { quarter: '第二季度', volume: 14800, percentage: 78, color: 'bg-teal-400' },
-                  { quarter: '第三季度', volume: 16300, percentage: 88, color: 'bg-emerald-400' },
-                  { quarter: '第四季度(预测)', volume: 18200, percentage: 98, color: 'bg-teal-300' },
-                ].map((item, idx) => (
-                  <div key={idx} className="bg-slate-900/90 border border-emerald-950/80 rounded-xl p-2.5 space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-slate-300 font-medium">{item.quarter}</span>
-                      <span className="font-mono font-bold text-emerald-400">{item.volume.toLocaleString()} tCO₂e</span>
-                    </div>
-                    <div className="h-1.5 w-full bg-slate-950 rounded-full overflow-hidden">
-                      <div className={`h-full rounded-full ${item.color}`} style={{ width: `${item.percentage}%` }} />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            {/* FLOATING BOTTOM-LEFT: 碳储量密度 Legend */}
-            <div className="absolute bottom-4 left-4 z-20 w-44 bg-slate-950/90 border border-emerald-900/80 rounded-xl p-3 shadow-2xl backdrop-blur-md space-y-2">
-              <div className="text-[11px] font-bold text-white mb-1">碳储量密度</div>
-              <div className="space-y-1 text-[10px] text-slate-300 font-mono">
-                <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3 bg-emerald-950 border border-emerald-800 rounded-xs" />
-                  <span>&gt; 150</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3 bg-emerald-900 border border-emerald-700 rounded-xs" />
-                  <span>120 ~ 150</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3 bg-emerald-700 border border-emerald-600 rounded-xs" />
-                  <span>100 ~ 120</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3 bg-emerald-600 border border-emerald-500 rounded-xs" />
-                  <span>80 ~ 100</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3 bg-emerald-500 border border-emerald-400 rounded-xs" />
-                  <span>60 ~ 80</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3 bg-teal-500 border border-teal-400 rounded-xs" />
-                  <span>40 ~ 60</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3 bg-lime-600 border border-lime-500 rounded-xs" />
-                  <span>20 ~ 40</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="w-3.5 h-3 bg-amber-600 border border-amber-500 rounded-xs" />
-                  <span>&lt; 20</span>
-                </div>
-              </div>
-            </div>
-
-            {/* CENTER-RIGHT FLOATING POPUP: 林详情 */}
+            {/* CENTER-RIGHT FLOATING POPUP: 林详情（碳密度与地图标注同源） */}
             {isForestDetailOpen && (
-              <div className="absolute top-1/2 right-1/4 -translate-y-1/2 z-30 w-80 bg-slate-900/95 border border-emerald-500/50 rounded-xl shadow-2xl backdrop-blur-md overflow-hidden text-xs font-sans">
-                <div className="px-4 py-3 bg-slate-950/90 border-b border-emerald-900/80 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1 h-3.5 bg-emerald-500 rounded-full" />
-                    <span className="font-bold text-white">林详情</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsForestDetailOpen(false)}
-                    className="text-slate-400 hover:text-white cursor-pointer p-0.5"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="p-4 space-y-3 text-slate-200">
-                  <div className="flex items-baseline justify-between border-b border-slate-800 pb-2">
-                    <span className="text-slate-400">碳储量:</span>
-                    <span className="font-mono font-bold text-emerald-400">451 tCO₂e</span>
-                  </div>
-
-                  <div className="flex items-baseline justify-between border-b border-slate-800 pb-2">
-                    <span className="text-slate-400">碳密度:</span>
-                    <span className="font-mono text-slate-200">110.3 tCO₂e/hm²</span>
-                  </div>
-
-                  <div className="flex items-baseline justify-between border-b border-slate-800 pb-2">
-                    <span className="text-slate-400">变化:</span>
-                    <span className="font-mono text-emerald-400 font-bold">+3.2% (较去年)</span>
-                  </div>
-
-                  <div className="flex items-baseline justify-between">
-                    <span className="text-slate-400">主要碳库:</span>
-                    <span className="font-medium text-slate-200">地上生物量 64%</span>
-                  </div>
-                </div>
-              </div>
+              <CarbonValueMonitorForestDetail onClose={() => setIsForestDetailOpen(false)} />
             )}
           </div>
         )}
