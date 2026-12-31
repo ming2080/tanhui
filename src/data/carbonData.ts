@@ -1,4 +1,4 @@
-import { CarbonPriceRecord, CarbonProject, CarbonProjectCategory, CarbonProjectStatus, DemoAccount, EcosystemCarbonStockLayer, HourlyFluxPoint, HourlyFluxSummary, ProjectCategoryOption, ProjectListSummary, ProjectStatusMeta, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
+import { CarbonPriceRecord, CarbonProject, CarbonProjectCategory, CarbonProjectStatus, DemoAccount, EcosystemCarbonStockLayer, HourlyFluxPoint, HourlyFluxSummary, ProjectCategoryOption, ProjectListSummary, ProjectSortKey, ProjectSortOption, ProjectStatusMeta, ProjectStatusOption, QualityDimensions, RealtimeTelemetry, UserRoleInfo } from '../types';
 
 /** 24 小时涡度通量（NEE）逐小时通量：日间 6–18 时光合吸收为负、夜间呼吸释放为正，与总览看板曲线原公式一致 */
 export function calcHourlyFlux(hour: number): number {
@@ -19,11 +19,14 @@ export function summarizeProjects(projects: CarbonProject[]): ProjectListSummary
           (projects.reduce((sum, p) => sum + p.ndvIndex, 0) / projects.length).toFixed(3),
         )
       : 0;
+  const statusCounts: Record<CarbonProjectStatus, number> = { active: 0, verifying: 0, trading: 0 };
+  projects.forEach((p) => { statusCounts[p.status] += 1; });
   return {
     projectCount: projects.length,
     totalAreaHectares,
     totalAnnualSequestration,
     avgNdvi,
+    statusCounts,
   };
 }
 
@@ -50,6 +53,38 @@ export const PROJECT_STATUS_META: Record<CarbonProjectStatus, ProjectStatusMeta>
   verifying: { label: '第三方核证中', className: 'text-amber-400 font-medium' },
   active: { label: '遥感在轨监测', className: 'text-teal-300 font-medium' },
 };
+
+/** 项目资产状态规范顺序：状态筛选按钮按此排列，未在清单中出现的状态不展示 */
+export const PROJECT_STATUS_ORDER: CarbonProjectStatus[] = ['trading', 'verifying', 'active'];
+
+/** 项目状态筛选选项：全部状态置首，其余按规范顺序只列清单中实际存在的状态，条数由清单推导 */
+export function buildProjectStatusOptions(projects: CarbonProject[]): ProjectStatusOption[] {
+  return [
+    { value: 'all', label: '全部状态', count: projects.length },
+    ...PROJECT_STATUS_ORDER.filter((status) => projects.some((p) => p.status === status)).map((status) => ({
+      value: status,
+      label: PROJECT_STATUS_META[status].label,
+      count: projects.filter((p) => p.status === status).length,
+    })),
+  ];
+}
+
+/** 项目清单排序选项 */
+export const PROJECT_SORT_OPTIONS: ProjectSortOption[] = [
+  { value: 'default', label: '默认顺序' },
+  { value: 'area', label: '面积从高到低' },
+  { value: 'sequestration', label: '年固碳从高到低' },
+  { value: 'ndvi', label: 'NDVI 从高到低' },
+];
+
+/** 按所选方式排序项目清单（不改原数组，默认顺序原样返回副本） */
+export function sortProjects(projects: CarbonProject[], sortKey: ProjectSortKey): CarbonProject[] {
+  const sorted = [...projects];
+  if (sortKey === 'area') sorted.sort((a, b) => b.areaHectares - a.areaHectares);
+  else if (sortKey === 'sequestration') sorted.sort((a, b) => b.annualCO2Sequestration - a.annualCO2Sequestration);
+  else if (sortKey === 'ndvi') sorted.sort((a, b) => b.ndvIndex - a.ndvIndex);
+  return sorted;
+}
 
 /** 在管样地覆盖说明：样地简称取各项目所在地分隔符后一段并去重，随项目清单增减自动更新 */
 export function buildProjectCoverageLabel(projects: CarbonProject[]): string {

@@ -96,6 +96,22 @@ export interface ProjectListSummary {
   totalAreaHectares: number; // 合计核定面积（公顷）
   totalAnnualSequestration: number; // 合计年固碳量（tCO₂e）
   avgNdvi: number; // 平均遥感 NDVI 指数（保留 3 位小数）
+  statusCounts: Record<CarbonProjectStatus, number>; // 筛选后各资产状态项目数
+}
+
+/** 总览看板项目资产状态筛选选项：value 为 'all' 或资产状态，count 由项目清单推导 */
+export interface ProjectStatusOption {
+  value: 'all' | CarbonProjectStatus;
+  label: string;
+  count: number;
+}
+
+/** 总览看板项目清单排序方式：默认顺序或按面积、年固碳量、NDVI 从高到低 */
+export type ProjectSortKey = 'default' | 'area' | 'sequestration' | 'ndvi';
+
+export interface ProjectSortOption {
+  value: ProjectSortKey;
+  label: string;
 }
 
 /** 24 小时通量曲线逐小时记录：整点小时与净碳交换量（µmol·m⁻²·s⁻¹，负值代表光合吸收） */

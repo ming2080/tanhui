@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef, useMemo } from 'react';
-import { UserRole, CarbonProject } from '../types';
-import { CARBON_PROJECTS, INITIAL_TELEMETRY, PROJECT_STATUS_META, buildHourlyFluxSeries, buildProjectCategoryOptions, buildProjectCoverageLabel, summarizeHourlyFlux, summarizeProjects } from '../data/carbonData';
+import { UserRole, CarbonProject, CarbonProjectStatus, ProjectSortKey } from '../types';
+import { CARBON_PROJECTS, INITIAL_TELEMETRY, PROJECT_STATUS_META, buildHourlyFluxSeries, buildProjectCategoryOptions, buildProjectCoverageLabel, buildProjectStatusOptions, sortProjects, summarizeHourlyFlux, summarizeProjects } from '../data/carbonData';
 import {
   TreePine,
   LogOut,
@@ -18,6 +18,7 @@ import {
   AlertCircle,
   FileCheck,
 } from 'lucide-react';
+import { DashboardProjectControls, DashboardProjectStatusCounts } from './DashboardProjectControls';
 
 interface DashboardViewProps {
   user: {
@@ -31,6 +32,8 @@ interface DashboardViewProps {
 
 export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) => {
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedStatus, setSelectedStatus] = useState<'all' | CarbonProjectStatus>('all');
+  const [sortKey, setSortKey] = useState<ProjectSortKey>('default');
   const [searchQuery, setSearchQuery] = useState('');
   const [projects, setProjects] = useState<CarbonProject[]>(CARBON_PROJECTS);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -57,14 +60,15 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
   );
 
   // Filter projects
-  const filteredProjects = projects.filter((p) => {
+  const filteredProjects = sortProjects(projects.filter((p) => {
     const matchesCategory = selectedCategory === 'all' || p.category === selectedCategory;
+    const matchesStatus = selectedStatus === 'all' || p.status === selectedStatus;
     const matchesQuery =
       p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.location.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.id.toLowerCase().includes(searchQuery.toLowerCase());
-    return matchesCategory && matchesQuery;
-  });
+    return matchesCategory && matchesStatus && matchesQuery;
+  }), sortKey);
 
   // 项目清单筛选汇总：随分类与搜索实时变化
   const projectSummary = useMemo(() => summarizeProjects(filteredProjects), [filteredProjects]);
@@ -72,6 +76,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
   // 分类筛选选项与覆盖说明由当前项目清单推导，新增类型/样地自动出现
   const categoryOptions = useMemo(() => buildProjectCategoryOptions(projects), [projects]);
   const coverageLabel = useMemo(() => buildProjectCoverageLabel(projects), [projects]);
+  const statusOptions = useMemo(() => buildProjectStatusOptions(projects), [projects]);
 
   // Draw 24-Hour Carbon Flux Dynamic Chart on Canvas
   useEffect(() => {
@@ -337,6 +342,14 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
                 ))}
               </div>
 
+              <DashboardProjectControls
+                statusOptions={statusOptions}
+                selectedStatus={selectedStatus}
+                onStatusChange={setSelectedStatus}
+                sortKey={sortKey}
+                onSortChange={setSortKey}
+              />
+
               {/* Search Bar */}
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-400" />
@@ -450,6 +463,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ user, onLogout }) 
                 {projectSummary.avgNdvi.toFixed(3)}
               </span>
             </span>
+            <DashboardProjectStatusCounts summary={projectSummary} />
           </div>
         </div>
       </main>
